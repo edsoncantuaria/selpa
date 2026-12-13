@@ -1,0 +1,13 @@
+{
+  "mcpServers": {
+    "selpa-http": {
+      "url": "http://localhost:4173/mcp",
+      "headers": { "Authorization": "Bearer <minha-chave-mcp>" }
+    },
+    "selpa-stdio": {
+      "command": "node",
+      "args": ["dist/mcp-stdio.js"],
+      "env": { "SELPA_DB": "data/selpa.db", "SELPA_MCP_TOKEN": "<minha-chave-mcp>" }
+    }
+  }
+}
