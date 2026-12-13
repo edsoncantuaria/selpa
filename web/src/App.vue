@@ -6,6 +6,7 @@ import PanelCatalog from "./components/PanelCatalog.vue";
 import PanelOrders from "./components/PanelOrders.vue";
 import PanelMcp from "./components/PanelMcp.vue";
 import PanelStore from "./components/PanelStore.vue";
+import LangSwitch from "./components/LangSwitch.vue";
 
 type View = "landing" | "login" | "register" | "forgot" | "reset" | "panel";
 type Tab = "catalog" | "orders" | "mcp" | "store";
@@ -103,9 +104,7 @@ const railTools = ["search_products", "get_product", "prepare_order", "confirm_o
     <header class="landing-top">
       <div class="logo"><span class="logo-mark">S</span> Selpa <small>{{ t.tagline }}</small></div>
       <div class="spacer" />
-      <div class="lang-switch" role="group" aria-label="Idioma / Language / Idioma">
-        <button v-for="l in (['pt', 'en', 'es'] as Locale[])" :key="l" :aria-pressed="locale === l" @click="setLocale(l)">{{ l.toUpperCase() }}</button>
-      </div>
+      <LangSwitch :locale="locale" @change="setLocale" />
       <button class="btn btn-vazado" @click="view = 'login'">{{ t.heroEnter }}</button>
     </header>
 
@@ -200,14 +199,7 @@ const railTools = ["search_products", "get_product", "prepare_order", "confirm_o
         </div>
         <div class="spacer" />
         <span style="color:var(--ink-2)">{{ ownerName }}</span>
-        <div class="lang-switch" role="group" aria-label="Idioma / Language / Idioma">
-          <button
-            v-for="l in (['pt', 'en', 'es'] as Locale[])" :key="l" :aria-pressed="locale === l"
-            @click="setLocale(l)"
-          >
-            {{ l.toUpperCase() }}
-          </button>
-        </div>
+        <LangSwitch :locale="locale" @change="setLocale" />
       </div>
       <div class="resumo">
         <div><b class="num">{{ summary.products }}</b><span>{{ t.summaryProducts }}</span></div>
