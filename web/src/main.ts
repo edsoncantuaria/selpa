@@ -1,5 +1,5 @@
 import { createApp } from "vue";
-import "@fontsource-variable/outfit";
+import "@fontsource-variable/inter";
 import App from "./App.vue";
 import "./styles.css";
 

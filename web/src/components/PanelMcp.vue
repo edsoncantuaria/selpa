@@ -72,7 +72,7 @@ async function copyToken(): Promise<void> {
     <div v-if="error" class="erro-box" role="alert">{{ error }}</div>
 
     <div v-if="newToken" class="chave-nova">
-      <p style="margin:0 0 8px; font-weight:700">{{ t.keyOnce }}</p>
+      <p style="margin:0 0 8px; font-weight:600">{{ t.keyOnce }}</p>
       <code>{{ newToken }}</code>
       <div style="margin-top:12px"><button class="btn btn-claro btn-pequeno" @click="copyToken">{{ t.copy }}</button></div>
     </div>
@@ -84,7 +84,7 @@ async function copyToken(): Promise<void> {
         <strong>{{ key.name }}</strong>
         <span class="desc">{{ key.scopes.split(",").join(" · ") }} —
           {{ key.revokedAt ? t.revoked : key.lastUsedAt ? `${t.lastUsed} ${new Date(key.lastUsedAt).toLocaleString(localeTag[locale])}` : t.neverUsed }}</span>
-        <span v-if="key.revokedAt" class="selo erro">✕ {{ t.revoked }}</span>
+        <span v-if="key.revokedAt" class="selo erro">{{ t.revoked }}</span>
         <button v-else class="btn btn-vazado btn-pequeno" @click="confirmRevoke = key">{{ t.revoke }}</button>
       </div>
     </section>
@@ -123,7 +123,7 @@ async function copyToken(): Promise<void> {
                 <div class="itens-pedido">{{ row.detail }}</div>
               </td>
               <td>{{ row.keyName ?? "—" }}<div class="itens-pedido">{{ new Date(row.createdAt).toLocaleString(localeTag[locale]) }}</div></td>
-              <td><span class="selo" :class="row.ok ? 'ok' : 'erro'">{{ row.ok ? "✓" : "✕" }}</span></td>
+              <td><span class="selo" :class="row.ok ? 'ok' : 'erro'">{{ row.ok ? t.callOk : t.callError }}</span></td>
               <td class="num">{{ row.durationMs }}</td>
             </tr>
           </tbody>
@@ -134,7 +134,7 @@ async function copyToken(): Promise<void> {
     <UiModal v-if="showForm" :title="t.newKey" @close="showForm = false">
       <div v-if="error" class="erro-box" role="alert">{{ error }}</div>
       <label class="campo"><span>{{ t.keyName }}</span><input v-model="form.name" type="text" /></label>
-      <p style="font-weight:700">{{ t.scopes }}</p>
+      <p style="font-weight:600">{{ t.scopes }}</p>
       <label class="check"><input v-model="form.catalog" type="checkbox" /> {{ t.scopeCatalog }}</label>
       <label class="check"><input v-model="form.ordersRead" type="checkbox" /> {{ t.scopeOrdersRead }}</label>
       <label class="check"><input v-model="form.ordersWrite" type="checkbox" /> {{ t.scopeOrdersWrite }}</label>

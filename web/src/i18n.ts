@@ -54,7 +54,7 @@ const pt = {
   emptyOrders: "Nenhum pedido ainda. Monto um aqui ou peço para o meu assistente montar.",
   loading: "Carregando…", confirmRemove: "Tirar este produto da prateleira? O assistente deixa de enxergá-lo.",
   confirmRevoke: "Revogar esta chave? O assistente que usa ela para na hora.",
-  yes: "Sim, pode", infoMcp: "MCP é o protocolo aberto que liga assistentes às minhas ferramentas. A Selpa expõe a prateleira como ferramentas com escopo e confirmação.",
+  yes: "Sim, pode", callOk: "ok", callError: "erro", infoMcp: "MCP é o protocolo aberto que liga assistentes às minhas ferramentas. A Selpa expõe a prateleira como ferramentas com escopo e confirmação.",
   infoConfirm: "Preparar não cria nada: o assistente recebe um código, me mostra o resumo e só confirma com o meu sim.",
   summaryProducts: "produtos na prateleira", summaryLow: "com estoque baixo", summaryOrders: "pedidos abertos", summaryCalls: "chamadas MCP",
 };
@@ -114,7 +114,7 @@ const en: Messages = {
   emptyOrders: "No orders yet. I build one here or ask my assistant to.",
   loading: "Loading…", confirmRemove: "Take this product off the shelf? My assistant stops seeing it.",
   confirmRevoke: "Revoke this key? The assistant using it stops right away.",
-  yes: "Yes, go ahead", infoMcp: "MCP is the open protocol that connects assistants to my tools. Selpa exposes the shelf as scoped tools with confirmation.",
+  yes: "Yes, go ahead", callOk: "ok", callError: "error", infoMcp: "MCP is the open protocol that connects assistants to my tools. Selpa exposes the shelf as scoped tools with confirmation.",
   infoConfirm: "Preparing creates nothing: the assistant gets a code, shows me the summary and only confirms with my yes.",
   summaryProducts: "products on the shelf", summaryLow: "running low", summaryOrders: "open orders", summaryCalls: "MCP calls",
 };
@@ -172,7 +172,7 @@ const es: Messages = {
   emptyOrders: "Ningún pedido aún. Armo uno aquí o le pido a mi asistente que lo arme.",
   loading: "Cargando…", confirmRemove: "¿Quitar este producto del estante? Mi asistente deja de verlo.",
   confirmRevoke: "¿Revocar esta clave? El asistente que la usa se detiene al instante.",
-  yes: "Sí, dale", infoMcp: "MCP es el protocolo abierto que conecta asistentes con mis herramientas. Selpa expone el estante como herramientas con alcance y confirmación.",
+  yes: "Sí, dale", callOk: "ok", callError: "error", infoMcp: "MCP es el protocolo abierto que conecta asistentes con mis herramientas. Selpa expone el estante como herramientas con alcance y confirmación.",
   infoConfirm: "Preparar no crea nada: el asistente recibe un código, me muestra el resumen y solo confirma con mi sí.",
   summaryProducts: "productos en el estante", summaryLow: "con stock bajo", summaryOrders: "pedidos abiertos", summaryCalls: "llamadas MCP",
 };

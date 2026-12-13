@@ -65,7 +65,7 @@ async function save(): Promise<void> {
     if (editing.value) await api(`/api/products/${editing.value.id}`, { method: "PUT", body: JSON.stringify(payload) });
     else await api("/api/products", { method: "POST", body: JSON.stringify(payload) });
     showForm.value = false;
-    props.notify(props.t.save + " ✓");
+    props.notify(props.t.save);
     await load();
   } catch (err) { error.value = err instanceof Error ? err.message : ""; }
 }
@@ -82,7 +82,7 @@ async function saveCategory(): Promise<void> {
 }
 function stockClass(p: Product): string { return p.stock <= 0 ? "erro" : p.stock <= 3 ? "aviso" : "ok"; }
 function stockLabel(p: Product): string {
-  return p.stock <= 0 ? `✕ ${props.t.outStock}` : `${p.stock <= 3 ? "!" : "✓"} ${p.stock} ${props.t.inStock}`;
+  return p.stock <= 0 ? props.t.outStock : `${p.stock} ${props.t.inStock}`;
 }
 </script>
 

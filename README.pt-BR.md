@@ -2,7 +2,7 @@
 
 O catálogo e os pedidos da minha loja, com um servidor MCP oficial para o assistente que eu já uso consultar estoque e preço e montar pedidos — só com a minha confirmação.
 
-![Landing da Selpa: campo azul-lagoa profundo com etiquetas de prateleira](docs/assets/landing-1440.png)
+![Landing da Selpa](docs/assets/landing-1440.png)
 
 ## O que eu faço com ela
 
@@ -15,7 +15,7 @@ O catálogo e os pedidos da minha loja, com um servidor MCP oficial para o assis
 
 ![Minha prateleira no painel](docs/assets/prateleira-1440.png)
 
-![Meu trilho de ferramentas MCP](docs/assets/ferramentas-1440.png)
+![Minhas ferramentas MCP](docs/assets/ferramentas-1440.png)
 
 ## Stack
 

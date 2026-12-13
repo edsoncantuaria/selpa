@@ -2,7 +2,7 @@
 
 My store catalog and orders, with an official MCP server so the assistant I already use can check stock and price and build orders — only with my confirmation.
 
-![Selpa landing: deep lagoon field with shelf price tags](docs/assets/landing-1440.png)
+![Selpa landing](docs/assets/landing-1440.png)
 
 ## What I do with it
 
@@ -15,7 +15,7 @@ My store catalog and orders, with an official MCP server so the assistant I alre
 
 ![My shelf in the panel](docs/assets/prateleira-1440.png)
 
-![My MCP tool rail: scoped keys and tool catalog](docs/assets/ferramentas-1440.png)
+![My MCP tools: scoped keys and tool catalog](docs/assets/ferramentas-1440.png)
 
 ## Stack
 

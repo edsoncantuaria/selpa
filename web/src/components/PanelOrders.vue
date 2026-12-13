@@ -40,9 +40,6 @@ function statusLabel(status: string): string {
 function statusClass(status: string): string {
   return { novo: "info", confirmado: "ok", separando: "aviso", entregue: "ok", cancelado: "erro" }[status] ?? "neutro";
 }
-function statusIcon(status: string): string {
-  return { novo: "●", confirmado: "✓", separando: "◐", entregue: "✓✓", cancelado: "✕" }[status] ?? "●";
-}
 
 async function load(): Promise<void> {
   loading.value = true;
@@ -130,7 +127,7 @@ const fmt = (cents: number): string => money(cents, props.store.currency, locale
             <td class="num"><strong>{{ fmt(order.totalCents) }}</strong></td>
             <td class="num">{{ fmt(order.paidCents) }} / {{ fmt(order.balanceCents) }}</td>
             <td>
-              <span class="selo" :class="statusClass(order.status)">{{ statusIcon(order.status) }} {{ statusLabel(order.status) }}</span>
+              <span class="selo" :class="statusClass(order.status)">{{ statusLabel(order.status) }}</span>
               <div style="margin-top:8px; min-width:150px">
                 <UiSelect :model-value="order.status" :options="statusOptions" :label="t.statusTitle" @update:model-value="changeStatus(order, $event)" />
               </div>

@@ -19,7 +19,7 @@ function chunk(type, data) {
   out.writeUInt32BE(crc32(out.subarray(4, 8 + data.length)), 8 + data.length);
   return out;
 }
-export function demoPng([r, g, b], label = "") {
+export function demoPng(_color, label = "") {
   const width = 480; const height = 320;
   const raw = Buffer.alloc((width * 3 + 1) * height);
   for (let y = 0; y < height; y++) {
@@ -30,7 +30,7 @@ export function demoPng([r, g, b], label = "") {
       const shelf = y > height - 46;
       const box = x > 150 && x < 330 && y > 70 && y < height - 46;
       const lid = box && y < 112;
-      const [pr, pg, pb] = shelf ? [7, 56, 74] : lid ? [7, 56, 74] : box ? [248, 250, 250] : [r, g, b];
+      const [pr, pg, pb] = shelf ? [227, 230, 234] : lid ? [15, 95, 92] : box ? [255, 255, 255] : [247, 248, 250];
       raw[i] = pr; raw[i + 1] = pg; raw[i + 2] = pb;
     }
   }

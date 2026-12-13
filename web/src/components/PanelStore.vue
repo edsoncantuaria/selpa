@@ -23,7 +23,7 @@ async function save(): Promise<void> {
   try {
     const data = await api<{ store: StoreInfo }>("/api/store", { method: "PUT", body: JSON.stringify(form) });
     emit("saved", data.store);
-    props.notify(props.t.save + " ✓");
+    props.notify(props.t.save);
   } catch (err) { error.value = err instanceof Error ? err.message : ""; }
 }
 </script>

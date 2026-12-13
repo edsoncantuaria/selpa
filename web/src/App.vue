@@ -76,7 +76,7 @@ async function submitReset(): Promise<void> {
     await api("/api/auth/reset", { method: "POST", body: JSON.stringify({ token: resetToken.value, password: auth.password }) });
     history.replaceState(null, "", "/");
     view.value = "login";
-    notify(t.value.save + " ✓");
+    notify(t.value.save);
   } catch (err) { error.value = err instanceof Error ? err.message : ""; }
 }
 async function logout(): Promise<void> {
@@ -91,8 +91,8 @@ const demoShelf = [
   { name: "Caderno pautado A5", sku: "CAD-A5", cents: 2790, stock: 2, hue: "#8f5c00" },
   { name: "Vela de baunilha", sku: "VEL-BA", cents: 4200, stock: 0, hue: "#a33b2e" },
 ];
-function demoPhoto(hue: string, name: string): string {
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="400" height="200"><rect width="400" height="200" fill="${hue}"/><rect x="150" y="45" width="100" height="110" rx="8" fill="#f8fafa"/><rect x="150" y="45" width="100" height="26" fill="#07384a"/><text x="200" y="120" font-family="sans-serif" font-size="34" font-weight="bold" fill="#07384a" text-anchor="middle">${name.charAt(0)}</text></svg>`;
+function demoPhoto(_hue: string, name: string): string {
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="400" height="200"><rect width="400" height="200" fill="#f7f8fa"/><rect x="150" y="45" width="100" height="110" rx="4" fill="#ffffff" stroke="#e3e6ea"/><rect x="150" y="45" width="100" height="4" fill="#0f5f5c"/><text x="200" y="120" font-family="sans-serif" font-size="34" font-weight="600" fill="#5f6b7a" text-anchor="middle">${name.charAt(0)}</text></svg>`;
   return `data:image/svg+xml,${encodeURIComponent(svg)}`;
 }
 const railTools = ["search_products", "get_product", "prepare_order", "confirm_order", "get_order"];
@@ -127,7 +127,7 @@ const railTools = ["search_products", "get_product", "prepare_order", "confirm_o
           <span class="sku">{{ item.sku }}</span>
           <div class="preco num">{{ money(item.cents, "BRL", localeTag[locale]) }}</div>
           <span class="estoque" :class="item.stock <= 0 ? 'erro' : item.stock <= 3 ? 'aviso' : 'ok'">
-            {{ item.stock <= 0 ? `✕ ${t.outStock}` : `${item.stock <= 3 ? "!" : "✓"} ${item.stock} ${t.inStock}` }}
+            {{ item.stock <= 0 ? t.outStock : `${item.stock} ${t.inStock}` }}
           </span>
         </article>
       </div>
@@ -185,12 +185,12 @@ const railTools = ["search_products", "get_product", "prepare_order", "confirm_o
   <div v-else-if="store" class="painel">
     <nav class="trilho" :aria-label="t.mcpTitle">
       <span class="logo-mark">S</span>
-      <button :aria-current="tab === 'catalog' ? 'page' : undefined" @click="goTab('catalog')"><span class="icone" aria-hidden="true">▦</span>{{ t.navCatalog }}</button>
-      <button :aria-current="tab === 'orders' ? 'page' : undefined" @click="goTab('orders')"><span class="icone" aria-hidden="true">☰</span>{{ t.navOrders }}</button>
-      <button :aria-current="tab === 'mcp' ? 'page' : undefined" @click="goTab('mcp')"><span class="icone" aria-hidden="true">⚒</span>{{ t.navMcp }}</button>
-      <button :aria-current="tab === 'store' ? 'page' : undefined" @click="goTab('store')"><span class="icone" aria-hidden="true">⌂</span>{{ t.navStore }}</button>
+      <button :aria-current="tab === 'catalog' ? 'page' : undefined" @click="goTab('catalog')">{{ t.navCatalog }}</button>
+      <button :aria-current="tab === 'orders' ? 'page' : undefined" @click="goTab('orders')">{{ t.navOrders }}</button>
+      <button :aria-current="tab === 'mcp' ? 'page' : undefined" @click="goTab('mcp')">{{ t.navMcp }}</button>
+      <button :aria-current="tab === 'store' ? 'page' : undefined" @click="goTab('store')">{{ t.navStore }}</button>
       <div class="spacer" />
-      <button @click="logout"><span class="icone" aria-hidden="true">⎋</span>{{ t.logout }}</button>
+      <button @click="logout">{{ t.logout }}</button>
     </nav>
     <main class="conteudo">
       <div class="topo">
@@ -199,11 +199,11 @@ const railTools = ["search_products", "get_product", "prepare_order", "confirm_o
           <span>{{ store.name }}</span>
         </div>
         <div class="spacer" />
-        <span style="color:var(--tinta-2); font-weight:600">{{ ownerName }}</span>
+        <span style="color:var(--ink-2)">{{ ownerName }}</span>
         <div class="lang-switch" role="group" aria-label="Idioma / Language / Idioma">
           <button
             v-for="l in (['pt', 'en', 'es'] as Locale[])" :key="l" :aria-pressed="locale === l"
-            style="border-color:var(--borda); color:var(--tinta)" @click="setLocale(l)"
+            @click="setLocale(l)"
           >
             {{ l.toUpperCase() }}
           </button>

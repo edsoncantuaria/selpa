@@ -2,7 +2,7 @@
 
 El catálogo y los pedidos de mi tienda, con un servidor MCP oficial para que el asistente que ya uso consulte stock y precio y arme pedidos — solo con mi confirmación.
 
-![Landing de Selpa: campo azul laguna profundo con etiquetas de estante](docs/assets/landing-1440.png)
+![Landing de Selpa](docs/assets/landing-1440.png)
 
 ## Qué hago con ella
 
@@ -14,7 +14,7 @@ El catálogo y los pedidos de mi tienda, con un servidor MCP oficial para que el
 
 ![Mi estante en el panel](docs/assets/prateleira-1440.png)
 
-![Mi riel de herramientas MCP](docs/assets/ferramentas-1440.png)
+![Mis herramientas MCP](docs/assets/ferramentas-1440.png)
 
 ## Stack
 
