@@ -4,14 +4,14 @@ Catálogo e pedidos da loja, com servidor MCP oficial para o assistente consulta
 
 ![Landing da Selpa](docs/assets/landing-1440.png)
 
-## O que eu faço com ela
+## O que dá para fazer
 
 - Prateleira organizada: produtos com foto, SKU, categoria, preço e estoque; loja com foto e logo.
-- Gero chaves MCP com escopo (`catalog:read`, `orders:read`, `orders:write`), revogo quando quero e toda chamada fica registrada.
+- Chaves MCP com escopo (`catalog:read`, `orders:read`, `orders:write`), revogáveis a qualquer momento, com toda chamada registrada.
 - O assistente busca na prateleira, prepara o pedido, mostra o resumo e só cria com confirmação (código de confirmação + chave de idempotência: repetir não duplica).
 - Pedidos do painel ou do assistente caem na mesma lista, com a origem marcada e o estoque baixando em transação.
-- Cobro por Pix (BR Code gerado localmente), Mercado Pago ou Stripe, em 1 a 12 vezes ou uma parte agora e o resto depois. Webhooks com assinatura verificada e idempotentes.
-- Interface em português, inglês e espanhol, em primeira pessoa. Conta do dono com sessão HttpOnly, senha com scrypt, rate limit e recuperação por SMTP.
+- Cobrança por Pix (BR Code gerado localmente), Mercado Pago ou Stripe, em 1 a 12 vezes ou uma parte agora e o resto depois. Webhooks com assinatura verificada e idempotentes.
+- Interface em português, inglês e espanhol, impessoal. Conta do dono com sessão HttpOnly, senha com scrypt, rate limit e recuperação por SMTP.
 
 ![Prateleira no painel](docs/assets/prateleira-1440.png)
 
@@ -21,7 +21,7 @@ Catálogo e pedidos da loja, com servidor MCP oficial para o assistente consulta
 
 Vue 3 + TypeScript (Vite); Hono no Node; SDK oficial MCP em TypeScript por Streamable HTTP (`/mcp`, chave Bearer) e stdio (`npm run mcp:stdio`); banco `node:sqlite`. Superfície MCP: 7 ferramentas, 3 recursos e 2 prompts.
 
-## Como eu rodo
+## Como rodar
 
 ```bash
 npm ci

@@ -61,7 +61,7 @@ export function prepareOrder(db: Db, storeId: string, customerName: string, cust
   let totalCents = 0;
   for (const [ref, qty] of merged) {
     const product = findProduct(db, storeId, ref);
-    if (!product || product.active !== 1) throw new HttpError(404, `Não encontrei o produto ${ref} na prateleira.`);
+    if (!product || product.active !== 1) throw new HttpError(404, `Produto ${ref} não encontrado na prateleira.`);
     if (product.stock < qty) throw new HttpError(409, `Estoque insuficiente de ${product.name}: restam ${product.stock}.`);
     preparedLines.push({ productId: product.id, sku: product.sku, name: product.name, qty, unitCents: product.priceCents });
     totalCents += qty * product.priceCents;

@@ -4,13 +4,13 @@ Catálogo y pedidos de la tienda, con servidor MCP oficial para que el asistente
 
 ![Landing de Selpa](docs/assets/landing-1440.png)
 
-## Qué hago con ella
+## Qué se puede hacer
 
 - Estante ordenado: productos con foto, SKU, categoría, precio y stock; tienda con foto y logo.
-- Genero claves MCP con alcance (`catalog:read`, `orders:read`, `orders:write`), las revoco cuando quiero y toda llamada queda registrada.
+- Claves MCP con alcance (`catalog:read`, `orders:read`, `orders:write`), revocables en cualquier momento, con toda llamada registrada.
 - El asistente busca en el estante, prepara el pedido, muestra el resumen y solo lo crea con confirmación (código de confirmación + clave de idempotencia: repetir no duplica).
-- Cobro por Pix, Mercado Pago o Stripe, en 1 a 12 cuotas o una parte ahora y el resto después. Webhooks con firma verificada e idempotentes.
-- Interfaz en portugués, inglés y español, en primera persona. Cuenta con sesión HttpOnly, contraseña con scrypt, límite de intentos y recuperación por SMTP.
+- El cobro es por Pix, Mercado Pago o Stripe, en 1 a 12 cuotas o una parte ahora y el resto después. Webhooks con firma verificada e idempotentes.
+- Interfaz en portugués, inglés y español, impersonal. Cuenta con sesión HttpOnly, contraseña con scrypt, límite de intentos y recuperación por SMTP.
 
 ![Estante en el panel](docs/assets/prateleira-1440.png)
 
@@ -20,7 +20,7 @@ Catálogo y pedidos de la tienda, con servidor MCP oficial para que el asistente
 
 Vue 3 + TypeScript (Vite); Hono en Node; SDK oficial MCP en TypeScript por Streamable HTTP (`/mcp`, clave Bearer) y stdio (`npm run mcp:stdio`); base `node:sqlite`. Superficie MCP: 7 herramientas, 3 recursos y 2 prompts.
 
-## Cómo lo corro
+## Cómo ejecutarlo
 
 ```bash
 npm ci

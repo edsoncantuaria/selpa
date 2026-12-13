@@ -10,12 +10,12 @@ import { HttpError, money } from "./util.js";
 
 export const MCP_CATALOG = {
   tools: [
-    { name: "search_products", scope: "catalog:read", description: "Busco produtos na prateleira por nome, SKU ou categoria, com preço e estoque." },
-    { name: "get_product", scope: "catalog:read", description: "Confiro um produto pelo SKU ou id: preço, estoque e descrição." },
+    { name: "search_products", scope: "catalog:read", description: "Busca de produtos na prateleira por nome, SKU ou categoria, com preço e estoque." },
+    { name: "get_product", scope: "catalog:read", description: "Consulta de um produto pelo SKU ou id: preço, estoque e descrição." },
     { name: "list_categories", scope: "catalog:read", description: "Lista as categorias da loja." },
-    { name: "prepare_order", scope: "orders:write", description: "Monto o pedido e devolvo o resumo com um código de confirmação. Nada é criado ainda." },
-    { name: "confirm_order", scope: "orders:write", description: "Confirmo com o código e a chave de idempotência: aí sim o pedido nasce e o estoque baixa." },
-    { name: "get_order", scope: "orders:read", description: "Consulto um pedido pelo código, com itens, total e saldo." },
+    { name: "prepare_order", scope: "orders:write", description: "Montagem do pedido com resumo e código de confirmação. Nada é criado ainda." },
+    { name: "confirm_order", scope: "orders:write", description: "Confirmação com o código e a chave de idempotência: aí sim o pedido nasce e o estoque baixa." },
+    { name: "get_order", scope: "orders:read", description: "Consulta de um pedido pelo código, com itens, total e saldo." },
     { name: "list_orders", scope: "orders:read", description: "Lista os pedidos recentes, com filtro opcional por estado." },
   ],
   resources: [
@@ -25,7 +25,7 @@ export const MCP_CATALOG = {
   ],
   prompts: [
     { name: "montar_pedido", description: "Guia para montar um pedido e pedir confirmação." },
-    { name: "conferir_estoque", description: "Guio o assistente a conferir estoque e preço antes de prometer prazo." },
+    { name: "conferir_estoque", description: "Guia para o assistente conferir estoque e preço antes de prometer prazo." },
   ],
 };
 
@@ -51,16 +51,16 @@ export function createMcpServer(db: Db, store: Store, key: McpKey): McpServer {
     }
   }
 
-  server.tool("search_products", "Busco produtos na prateleira por nome, SKU ou categoria, com preço e estoque.",
+  server.tool("search_products", "Busca de produtos na prateleira por nome, SKU ou categoria, com preço e estoque.",
     { query: z.string().optional(), category: z.string().optional(), in_stock_only: z.boolean().optional() },
     async ({ query, category, in_stock_only }) => guard("search_products", "catalog:read", query ?? "",
       () => searchProducts(db, store.id, query ?? "", category ?? "", in_stock_only ?? false).map((p) => productView(db, p))));
 
-  server.tool("get_product", "Confiro um produto pelo SKU ou id: preço, estoque e descrição.",
+  server.tool("get_product", "Consulta de um produto pelo SKU ou id: preço, estoque e descrição.",
     { ref: z.string().min(1) },
     async ({ ref }) => guard("get_product", "catalog:read", ref, () => {
       const product = findProduct(db, store.id, ref);
-      if (!product) throw new HttpError(404, `Não encontrei ${ref} na prateleira.`);
+      if (!product) throw new HttpError(404, `Produto ${ref} não encontrado na prateleira.`);
       return productView(db, product);
     }));
 
@@ -68,7 +68,7 @@ export function createMcpServer(db: Db, store: Store, key: McpKey): McpServer {
     async () => guard("list_categories", "catalog:read", "",
       () => db.all("SELECT id, name FROM categories WHERE store_id = ? ORDER BY name", store.id)));
 
-  server.tool("prepare_order", "Monto o pedido e devolvo o resumo com um código de confirmação válido por 15 minutos. Nada é criado ainda: mostre o resumo e peça o sim de quem está comprando.",
+  server.tool("prepare_order", "Montagem do pedido com resumo e código de confirmação válido por 15 minutos. Nada é criado ainda: mostrar o resumo e pedir o sim de quem está comprando.",
     {
       customer_name: z.string().min(1), customer_contact: z.string().optional(),
       items: z.array(z.object({ product: z.string().min(1), qty: z.number().int().min(1) })).min(1),
@@ -85,7 +85,7 @@ export function createMcpServer(db: Db, store: Store, key: McpKey): McpServer {
       };
     }));
 
-  server.tool("confirm_order", "Confirmo o pedido preparado: exige o código de confirmação e uma chave de idempotência (repetir com a mesma chave devolve o mesmo pedido, sem duplicar).",
+  server.tool("confirm_order", "Confirmação do pedido preparado: exige o código de confirmação e uma chave de idempotência (repetir com a mesma chave devolve o mesmo pedido, sem duplicar).",
     { confirmation_token: z.string().min(1), idempotency_key: z.string().min(4) },
     async ({ confirmation_token, idempotency_key }) => guard("confirm_order", "orders:write", idempotency_key, () => {
       const existing = listOrders(db, store.id).find((o) => o.idempotencyKey === idempotency_key);
@@ -95,11 +95,11 @@ export function createMcpServer(db: Db, store: Store, key: McpKey): McpServer {
       return { status: "criado", order: orderView(db, order) };
     }));
 
-  server.tool("get_order", "Consulto um pedido pelo código (ex.: #1001), com itens, total e saldo.",
+  server.tool("get_order", "Consulta de um pedido pelo código (ex.: #1001), com itens, total e saldo.",
     { code: z.string().min(1) },
     async ({ code }) => guard("get_order", "orders:read", code, () => {
       const order = getOrder(db, store.id, code);
-      if (!order) throw new HttpError(404, `Não encontrei o pedido ${code}.`);
+      if (!order) throw new HttpError(404, `Pedido ${code} não encontrado.`);
       return orderView(db, order);
     }));
 
@@ -145,7 +145,7 @@ export function createMcpServer(db: Db, store: Store, key: McpKey): McpServer {
       }],
     }));
 
-  server.prompt("conferir_estoque", "Guio o assistente a conferir estoque e preço antes de prometer prazo.",
+  server.prompt("conferir_estoque", "Guia para o assistente conferir estoque e preço antes de prometer prazo.",
     { product: z.string().optional() },
     ({ product }) => ({
       messages: [{
