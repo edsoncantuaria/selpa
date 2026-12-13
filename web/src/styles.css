@@ -122,63 +122,10 @@ label.campo > span { display: block; margin-bottom: 4px; }
 .lang-codigo { color: var(--ink-2); font-size: 12px; font-weight: 500; }
 .lang-ativo { color: var(--accent); font-weight: 600; }
 
-/* landing: neutral, shelf as table rows */
-.landing { background: #ffffff; color: var(--ink); min-height: 100vh; }
-.landing-top {
-  display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
-  padding: 10px clamp(16px, 4vw, 48px); border-bottom: 1px solid var(--line);
-  max-width: 1240px; margin: 0 auto;
-}
-.landing-top .spacer { flex: 1; }
-.hero { padding: 44px clamp(16px, 4vw, 48px) 28px; max-width: 1240px; margin: 0 auto; width: 100%; }
-.hero h1 { font-size: 32px; line-height: 1.15; margin: 0 0 12px; max-width: 24ch; font-weight: 600; letter-spacing: -0.02em; }
-.hero p { font-size: 15px; line-height: 1.5; color: var(--ink-2); max-width: 62ch; margin: 0 0 20px; }
-.hero-acoes { display: flex; gap: 8px; flex-wrap: wrap; }
-
-.prateleira-wrap { max-width: 1240px; margin: 0 auto; padding: 0 clamp(16px, 4vw, 48px); width: 100%; }
-.prateleira-rotulo {
-  display: flex; align-items: center; gap: 8px; color: var(--ink-2); font-weight: 600;
-  letter-spacing: 0.06em; text-transform: uppercase; font-size: 11px; margin-bottom: 10px;
-}
-.prateleira-rotulo .demo {
-  border: 1px solid var(--line); background: var(--surface-2); color: var(--ink-2);
-  border-radius: var(--radius); padding: 1px 8px; text-transform: none; letter-spacing: 0; font-weight: 500;
-}
-.prateleira {
-  display: block; background: var(--surface); border: 1px solid var(--line);
-  border-radius: var(--radius); overflow: hidden;
-}
-.etiqueta {
-  display: grid; grid-template-columns: 56px 1fr auto; column-gap: 14px; row-gap: 4px;
-  align-items: center; padding: 10px 14px; border-bottom: 1px solid var(--line);
-  background: var(--surface); color: var(--ink);
-}
-.etiqueta:last-child { border-bottom: 0; }
-.etiqueta:hover { background: var(--surface-2); }
-.etiqueta img, .etiqueta .sem-foto {
-  grid-column: 1; grid-row: 1 / span 2; width: 56px; height: 56px;
-  object-fit: cover; border-radius: var(--radius); display: block;
-  border: 1px solid var(--line);
-}
+/* prateleira do painel: estoque com ponto+rótulo e etiqueta de preço de canto cortado */
 .sem-foto {
   background: var(--surface-2); color: var(--ink-2); display: grid !important;
   place-items: center; font-weight: 500; font-size: 12px; text-align: center; padding: 6px;
-}
-.etiqueta h3 { grid-column: 2; grid-row: 1; margin: 0; font-size: 14px; align-self: end; }
-.etiqueta .estoque { grid-column: 2; grid-row: 2; justify-self: start; align-self: start; }
-.etiqueta .etiqueta-preco { grid-column: 3; grid-row: 1 / span 2; }
-.etiqueta-preco {
-  display: flex; flex-direction: column; align-items: flex-end; justify-content: center;
-  gap: 1px; padding: 5px 10px; min-width: 112px;
-  border: 1px solid var(--line); border-left: 2px solid var(--accent);
-  border-radius: var(--radius); background: var(--surface-2);
-}
-.etiqueta-preco .sku {
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 11px; color: var(--ink-2); letter-spacing: 0.03em; line-height: 1.2;
-}
-.etiqueta-preco .preco {
-  font-size: 14px; font-weight: 600; color: var(--ink); line-height: 1.25; white-space: nowrap;
 }
 .estoque {
   display: inline-flex; align-items: center; gap: 6px; font-size: 12px;
@@ -188,36 +135,19 @@ label.campo > span { display: block; margin-bottom: 4px; }
 .estoque.ok::before { background: var(--ok); }
 .estoque.aviso::before { background: var(--warn); }
 .estoque.erro::before { background: var(--danger); }
-
-.trilho-demo {
-  max-width: 1240px; margin: 40px auto 0; padding: 0 clamp(16px, 4vw, 48px);
-  width: 100%; display: grid; grid-template-columns: 300px 1fr; gap: 28px; align-items: start;
+.etiqueta-preco {
+  display: inline-flex; flex-direction: column; align-items: flex-start; justify-content: center;
+  gap: 1px; padding: 5px 14px 5px 10px; min-width: 112px;
+  background: var(--tag); color: var(--deep);
+  clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 0 100%);
 }
-.trilho-demo h2 { font-size: 17px; margin: 0 0 6px; }
-.trilho-demo p { color: var(--ink-2); line-height: 1.5; margin: 0; }
-.trilho-linha {
-  border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden;
-  display: block; background: var(--surface);
-}
-.ferramenta-tag {
-  display: flex; justify-content: space-between; align-items: center; gap: 14px;
-  padding: 9px 14px; border-bottom: 1px solid var(--line);
-  font-weight: 500; font-size: 13px; color: var(--ink);
+.etiqueta-preco .sku {
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11px; color: rgba(4, 34, 46, 0.72); letter-spacing: 0.03em; line-height: 1.2;
 }
-.ferramenta-tag:last-child { border-bottom: 0; }
-.ferramenta-tag:hover { background: var(--surface-2); }
-.ferramenta-tag small { color: var(--ink-2); font-weight: 500; font-size: 12px; font-family: inherit; }
-
-.como { max-width: 1240px; margin: 0 auto; padding: 40px clamp(16px, 4vw, 48px) 52px; width: 100%; }
-.como h2 { font-size: 17px; margin: 0 0 16px; }
-.como-grade { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0 32px; border-top: 1px solid var(--line); }
-.como-item { padding: 18px 0 4px; }
-.como-item .passo { color: var(--accent); font-weight: 600; font-size: 13px; }
-.como-item h3 { margin: 6px 0 4px; font-size: 14px; }
-.como-item p { color: var(--ink-2); line-height: 1.5; margin: 0; }
-.preco-faixa { border-top: 1px solid var(--line); padding-top: 24px; margin-top: 32px; }
-.preco-faixa p { color: var(--ink-2); line-height: 1.55; max-width: 72ch; margin-bottom: 16px; }
+.etiqueta-preco .preco {
+  font-size: 14px; font-weight: 600; color: var(--deep); line-height: 1.25; white-space: nowrap;
+}
 
 /* auth */
 .auth { min-height: 100vh; background: var(--bg); display: grid; place-items: center; padding: 20px; }
@@ -498,11 +428,7 @@ tr:last-child td { border-bottom: none; }
 }
 
 @media (max-width: 860px) {
-  .trilho-demo { grid-template-columns: 1fr; }
-  .como-grade { grid-template-columns: 1fr; }
-  .como-item + .como-item { border-top: 1px solid var(--line); margin-top: 8px; }
   .grade-campos { grid-template-columns: 1fr; }
-  .hero h1 { font-size: 26px; }
   .trilho {
     position: fixed; left: 0; right: 0; bottom: 0; top: auto; z-index: 50;
     border-bottom: 0; border-top: 1px solid var(--line); background: #ffffff;
@@ -518,7 +444,4 @@ tr:last-child td { border-bottom: none; }
   .produto .etiqueta-preco { grid-column: 2; justify-self: start; align-items: flex-start; min-width: 0; }
   .produto .acoes { grid-column: 3; grid-row: 1; align-self: start; }
   .filtro-select { width: 100%; }
-  .etiqueta { grid-template-columns: 48px 1fr; row-gap: 8px; }
-  .etiqueta img, .etiqueta .sem-foto { grid-row: 1 / span 2; width: 48px; height: 48px; }
-  .etiqueta .etiqueta-preco { grid-column: 2; grid-row: 3; justify-self: start; align-items: flex-start; min-width: 0; }
 }

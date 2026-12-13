@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from "vue";
-import { api, money, type StoreInfo, type ToastAction } from "./api";
+import { api, type StoreInfo, type ToastAction } from "./api";
 import { messages, localeTag, type Locale } from "./i18n";
+import Landing from "./components/Landing.vue";
 import PanelCatalog from "./components/PanelCatalog.vue";
 import PanelOrders from "./components/PanelOrders.vue";
 import PanelMcp from "./components/PanelMcp.vue";
@@ -113,78 +114,16 @@ function toggleOpenOrdersAlert(): void {
     void loadSummary();
   }
 }
-
-const demoShelf = [
-  { name: "Café em grãos 500 g", sku: "CAF-500", cents: 4990, stock: 18, hue: "#0b6e8c" },
-  { name: "Caneca de cerâmica", sku: "CAN-01", cents: 3500, stock: 7, hue: "#14665a" },
-  { name: "Caderno pautado A5", sku: "CAD-A5", cents: 2790, stock: 2, hue: "#8f5c00" },
-  { name: "Vela de baunilha", sku: "VEL-BA", cents: 4200, stock: 0, hue: "#a33b2e" },
-];
-function demoPhoto(_hue: string, name: string): string {
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="400" height="200"><rect width="400" height="200" fill="#f7f8fa"/><rect x="150" y="45" width="100" height="110" rx="4" fill="#ffffff" stroke="#e3e6ea"/><rect x="150" y="45" width="100" height="4" fill="#0f5f5c"/><text x="200" y="120" font-family="sans-serif" font-size="34" font-weight="600" fill="#5f6b7a" text-anchor="middle">${name.charAt(0)}</text></svg>`;
-  return `data:image/svg+xml,${encodeURIComponent(svg)}`;
-}
-const railTools = ["search_products", "get_product", "prepare_order", "confirm_order", "get_order"];
 </script>
 
 <template>
-  <div v-if="view === 'landing'" class="landing">
-    <header class="landing-top">
-      <div class="logo"><span class="logo-mark">S</span> Selpa <small>{{ t.tagline }}</small></div>
-      <div class="spacer" />
-      <LangSwitch :locale="locale" @change="setLocale" />
-      <button class="btn btn-vazado" @click="view = 'login'">{{ t.heroEnter }}</button>
-    </header>
-
-    <section class="hero">
-      <h1>{{ t.heroTitle }}</h1>
-      <p>{{ t.heroBody }}</p>
-      <div class="hero-acoes">
-        <button class="btn btn-claro" @click="view = 'register'">{{ t.heroCta }}</button>
-      </div>
-    </section>
-
-    <section class="prateleira-wrap">
-      <div class="prateleira-rotulo">{{ t.shelfLabel }} <span class="demo">{{ t.demoTag }}</span></div>
-      <div class="prateleira">
-        <article v-for="item in demoShelf" :key="item.sku" class="etiqueta">
-          <img :src="demoPhoto(item.hue, item.name)" :alt="item.name" />
-          <h3>{{ item.name }}</h3>
-          <span class="estoque" :class="item.stock <= 0 ? 'erro' : item.stock <= 3 ? 'aviso' : 'ok'">
-            {{ item.stock <= 0 ? t.outStock : `${item.stock} ${t.inStock}` }}
-          </span>
-          <div class="etiqueta-preco">
-            <span class="sku">{{ item.sku }}</span>
-            <strong class="preco num">{{ money(item.cents, "BRL", localeTag[locale]) }}</strong>
-          </div>
-        </article>
-      </div>
-    </section>
-
-    <section class="trilho-demo">
-      <div>
-        <h2>{{ t.railTitle }}</h2>
-        <p>{{ t.railBody }}</p>
-      </div>
-      <div class="trilho-linha">
-        <span v-for="tool in railTools" :key="tool" class="ferramenta-tag">{{ tool }}<small>MCP</small></span>
-      </div>
-    </section>
-
-    <section class="como">
-      <h2>{{ t.howTitle }}</h2>
-      <div class="como-grade">
-        <div class="como-item"><span class="passo">1</span><h3>{{ t.how1t }}</h3><p>{{ t.how1 }}</p></div>
-        <div class="como-item"><span class="passo">2</span><h3>{{ t.how2t }}</h3><p>{{ t.how2 }}</p></div>
-        <div class="como-item"><span class="passo">3</span><h3>{{ t.how3t }}</h3><p>{{ t.how3 }}</p></div>
-      </div>
-      <div class="preco-faixa">
-        <h2>{{ t.pricingTitle }}</h2>
-        <p>{{ t.pricingBody }}</p>
-        <button class="btn btn-claro" @click="view = 'register'">{{ t.heroCta }}</button>
-      </div>
-    </section>
-  </div>
+  <Landing
+    v-if="view === 'landing'"
+    :t="t"
+    :locale="locale"
+    @abrir="view = $event"
+    @set-locale="setLocale"
+  />
 
   <div v-else-if="view !== 'panel'" class="auth">
     <div class="auth-caixa">

@@ -1,0 +1,171 @@
+/* Landing: campo azul-lagoa dominante, prateleira real e trilho de ferramentas MCP.
+   Tons claros de status aqui são variações dos tokens ok/aviso/erro para contraste AA sobre o campo escuro. */
+
+.landing {
+  background: var(--lagoon); color: #eaf2f5; min-height: 100vh;
+}
+.landing-top {
+  display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
+  padding: 10px clamp(16px, 4vw, 48px); border-bottom: 1px solid rgba(234, 242, 245, 0.14);
+  max-width: 1240px; margin: 0 auto; width: 100%;
+}
+.landing-top .spacer { flex: 1; }
+.landing .logo { color: #f8fafa; }
+.landing .logo small { color: #a9c2ce; }
+.landing .logo-mark { background: var(--tag); color: var(--deep); box-shadow: inset 0 -2px 0 var(--deep); }
+.landing .btn-vazado { background: transparent; color: #eaf2f5; border-color: rgba(234, 242, 245, 0.4); }
+.landing .btn-vazado:hover { background: rgba(234, 242, 245, 0.1); }
+
+.hero { padding: 52px clamp(16px, 4vw, 48px) 30px; max-width: 1240px; margin: 0 auto; width: 100%; }
+.hero h1 { font-size: 34px; line-height: 1.14; margin: 0 0 12px; max-width: 26ch; font-weight: 600; letter-spacing: -0.02em; color: #f8fafa; }
+.hero p { font-size: 15px; line-height: 1.55; color: #a9c2ce; max-width: 62ch; margin: 0 0 20px; }
+.hero-acoes { display: flex; gap: 8px; flex-wrap: wrap; }
+
+/* prateleira: produtos apoiados numa tábua com sombra */
+.prateleira-wrap { max-width: 1240px; margin: 0 auto; padding: 8px clamp(16px, 4vw, 48px) 0; width: 100%; }
+.prateleira-rotulo {
+  display: flex; align-items: center; gap: 8px; color: #a9c2ce; font-weight: 600;
+  letter-spacing: 0.06em; text-transform: uppercase; font-size: 11px; margin-bottom: 14px;
+}
+.demo-chip {
+  border: 1px solid rgba(87, 200, 232, 0.5); background: rgba(87, 200, 232, 0.12); color: var(--tag);
+  border-radius: var(--radius); padding: 1px 8px; text-transform: none; letter-spacing: 0; font-weight: 500;
+}
+.prateleira { position: relative; padding-bottom: 14px; }
+.etiqueta-produto {
+  display: inline-flex; flex-direction: column; align-items: flex-start; gap: 6px;
+  width: clamp(180px, 21%, 250px); padding: 14px 14px 0; vertical-align: bottom;
+  animation: assenta 420ms cubic-bezier(0.2, 0.7, 0.2, 1) both; animation-delay: var(--atraso, 0ms);
+}
+.etiqueta-produto.desliza { animation: deslizaParaPedido 640ms cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+.etiqueta-produto img {
+  width: 88px; height: 72px; object-fit: cover; border-radius: var(--radius);
+  border: 1px solid rgba(234, 242, 245, 0.25); display: block; background: #f7f8fa;
+}
+.etiqueta-produto.acesa img { box-shadow: 0 0 0 2px var(--tag); }
+.etiqueta-produto h3 { margin: 0; font-size: 14px; color: #f8fafa; font-weight: 600; }
+.landing .estoque { color: #d8e6eb; }
+.landing .estoque::before { background: #5bc4ae; }
+.landing .estoque.aviso::before { background: #e0b26a; }
+.landing .estoque.erro::before { background: #ef9d92; }
+.prateleira::after {
+  content: ""; display: block; width: 100%; height: 10px; border-radius: 3px;
+  background: linear-gradient(#e7eef0, #c2d3d9); box-shadow: 0 14px 30px rgba(2, 24, 32, 0.5);
+}
+
+/* trilho de ferramentas MCP: etiquetas penduradas numa barra */
+.trilho-demo {
+  max-width: 1240px; margin: 44px auto 0; padding: 0 clamp(16px, 4vw, 48px);
+  width: 100%; display: grid; grid-template-columns: minmax(300px, 420px) 1fr; gap: 30px; align-items: start;
+}
+.trilho-intro { min-width: 0; }
+.trilho-intro h2 { font-size: 18px; margin: 0 0 6px; color: #f8fafa; }
+.trilho-intro p { color: #a9c2ce; line-height: 1.55; margin: 0 0 18px; }
+.trilho-tags {
+  position: relative; display: flex; flex-wrap: wrap; gap: 12px 14px; padding-top: 16px;
+}
+.trilho-tags::before {
+  content: ""; position: absolute; top: 0; left: 2px; right: 2px; height: 3px;
+  background: var(--tag); border-radius: 2px;
+}
+.ferramenta-tag {
+  position: relative; display: inline-flex; align-items: center; min-height: 36px; padding: 7px 13px;
+  background: rgba(4, 34, 46, 0.55); color: #eaf2f5; border: 1px solid rgba(87, 200, 232, 0.5);
+  clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 0 100%);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12.5px; font-weight: 500;
+}
+.ferramenta-tag::before {
+  content: ""; position: absolute; top: -16px; left: 50%; transform: translateX(-50%);
+  width: 2px; height: 16px; background: rgba(87, 200, 232, 0.55);
+}
+.ferramenta-tag:hover { background: rgba(87, 200, 232, 0.2); }
+.ferramenta-tag:active { background: var(--tag); color: var(--deep); }
+
+/* painel da demonstração: pedido ao lado do trilho */
+.demo-painel {
+  min-width: 0;
+  background: var(--deep); border: 1px solid rgba(87, 200, 232, 0.35); border-radius: 8px;
+  padding: 16px 18px; min-height: 140px;
+}
+.demo-cabeca { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 4px; }
+.demo-log { color: #a9c2ce; font-size: 13px; line-height: 1.5; }
+.demo-leitura {
+  display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+  border-bottom: 1px solid rgba(234, 242, 245, 0.14); padding: 10px 0; color: #f8fafa; font-size: 14px;
+}
+.demo-pedido { border-top: 1px solid rgba(234, 242, 245, 0.14); margin-top: 8px; padding-top: 10px; animation: entraPedido 420ms cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+.demo-linha { display: flex; justify-content: space-between; gap: 12px; padding: 3px 0; font-size: 13px; color: #a9c2ce; }
+.demo-linha strong { color: #f8fafa; font-weight: 600; }
+.demo-itens { list-style: none; margin: 4px 0; padding: 0; }
+.demo-itens li { display: flex; justify-content: space-between; gap: 12px; padding: 3px 0; font-size: 13px; color: #eaf2f5; }
+.demo-total { border-top: 1px solid rgba(234, 242, 245, 0.14); margin-top: 6px; padding-top: 8px; }
+.demo-token {
+  display: inline-block; margin-top: 8px; padding: 5px 10px; border-radius: var(--radius);
+  background: rgba(87, 200, 232, 0.1); color: var(--tag);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; word-break: break-all;
+}
+.demo-pedido .btn-claro { margin-top: 12px; }
+.demo-confirmado { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 12px; color: #f8fafa; font-size: 13px; }
+.selo-assentado {
+  display: inline-flex; align-items: center; gap: 6px; background: var(--tag); color: var(--deep);
+  clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 0 100%);
+  padding: 4px 12px 4px 10px; font-weight: 600; font-size: 13px;
+  animation: seloAssenta 480ms cubic-bezier(0.2, 0.7, 0.3, 1) both;
+}
+.demo-nota { margin: 8px 0 0; color: var(--tag); font-size: 13px; }
+
+/* passos e preço, sem caixas: texto direto sobre o campo */
+.como { max-width: 1240px; margin: 0 auto; padding: 44px clamp(16px, 4vw, 48px) 40px; width: 100%; }
+.como h2 { font-size: 18px; margin: 0 0 16px; color: #f8fafa; }
+.como-grade { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0 36px; border-top: 1px solid rgba(234, 242, 245, 0.14); }
+.como-item { padding: 18px 0 4px; }
+.como-item .passo { color: var(--tag); font-weight: 600; font-size: 14px; }
+.como-item h3 { margin: 6px 0 4px; font-size: 14px; color: #f8fafa; }
+.como-item p { color: #a9c2ce; line-height: 1.55; margin: 0; }
+
+.preco-faixa { background: var(--deep); }
+.preco-faixa-dentro { max-width: 1240px; margin: 0 auto; padding: 34px clamp(16px, 4vw, 48px) 44px; }
+.preco-faixa h2 { font-size: 18px; margin: 0 0 8px; color: #f8fafa; }
+.preco-faixa p { color: #a9c2ce; line-height: 1.55; max-width: 72ch; margin-bottom: 16px; }
+.preco-faixa .btn-vazado { background: transparent; color: #eaf2f5; border-color: rgba(234, 242, 245, 0.4); }
+.preco-faixa .btn-vazado:hover { background: rgba(234, 242, 245, 0.1); }
+
+/* assinatura: etiqueta assenta, produto desliza, selo confirma — só transform/opacity */
+@keyframes assenta {
+  from { transform: translateY(-12px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+@keyframes deslizaParaPedido {
+  from { transform: translateX(-16px); opacity: 0; }
+  to { transform: translateX(0); opacity: 1; }
+}
+@keyframes entraPedido {
+  from { transform: translateX(-18px); opacity: 0; }
+  to { transform: translateX(0); opacity: 1; }
+}
+@keyframes seloAssenta {
+  0% { transform: scale(1.12); opacity: 0.4; }
+  60% { transform: scale(0.96); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+@media (max-width: 860px) {
+  .hero h1 { font-size: 26px; }
+  .landing .btn { min-height: 44px; }
+  /* prateleira vira pilha de tábuas */
+  .prateleira { display: flex; flex-direction: column; padding-bottom: 0; }
+  .prateleira::after { display: none; }
+  .etiqueta-produto { width: 100%; padding: 12px 2px 16px; }
+  .etiqueta-produto::after {
+    content: ""; display: block; width: 100%; height: 9px; margin-top: 14px; border-radius: 3px;
+    background: linear-gradient(#e7eef0, #c2d3d9); box-shadow: 0 10px 22px rgba(2, 24, 32, 0.45);
+  }
+  /* trilho vira faixa horizontal rolável logo após a prateleira */
+  .trilho-demo { grid-template-columns: minmax(0, 1fr); margin-top: 36px; }
+  .trilho-intro { min-width: 0; }
+  .trilho-tags { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 6px; border-top: 3px solid var(--tag); }
+  .trilho-tags::before { content: none; }
+  .ferramenta-tag { flex: none; min-height: 44px; }
+  .como-grade { grid-template-columns: 1fr; }
+  .como-item + .como-item { border-top: 1px solid rgba(234, 242, 245, 0.14); margin-top: 8px; }
+}

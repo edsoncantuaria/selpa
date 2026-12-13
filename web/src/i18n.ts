@@ -70,6 +70,17 @@ const pt = {
   productSaved: "Produto salvo na prateleira.", productRemoved: "Produto tirado da prateleira.",
   categoryCreated: "Categoria criada.", orderCreated: "Pedido criado.", statusUpdated: "Estado atualizado.",
   keyCreated: "Chave MCP gerada.", keyRevoked: "Chave revogada.",
+  demoLogInicio: "Escolher uma ferramenta do trilho executa a demonstração.",
+  demoLogBusca: "search_products acende a etiqueta na prateleira.",
+  demoLogLido: "get_product lê preço e estoque na etiqueta.",
+  demoLogPrep: "prepare_order monta o pedido ao lado. Nada é criado ainda.",
+  demoLogConfirmar: "confirm_order espera o clique de confirmação abaixo.",
+  demoLogConfSemPrep: "Nenhum pedido preparado. Rodar prepare_order antes.",
+  demoLogConfirmado: "Pedido criado com o código de confirmação.",
+  demoLogIdem: "Repetir a confirmação não duplica: o mesmo pedido volta.",
+  demoLogGet: "get_order lê o pedido confirmado abaixo.",
+  demoLogGetAntes: "Nenhum pedido confirmado ainda. Rodar confirm_order antes.",
+  demoConfirmarCta: "Confirmar pedido", demoCodigo: "código de confirmação", demoPedidoId: "pedido",
 };
 
 export type Messages = typeof pt;
@@ -143,6 +154,17 @@ const en: Messages = {
   productSaved: "Product saved on the shelf.", productRemoved: "Product taken off the shelf.",
   categoryCreated: "Category created.", orderCreated: "Order created.", statusUpdated: "Status updated.",
   keyCreated: "MCP key created.", keyRevoked: "Key revoked.",
+  demoLogInicio: "Picking a tool on the rail runs the demonstration.",
+  demoLogBusca: "search_products lights the tag on the shelf.",
+  demoLogLido: "get_product reads price and stock from the tag.",
+  demoLogPrep: "prepare_order drafts the order beside it. Nothing is created yet.",
+  demoLogConfirmar: "confirm_order waits for the confirmation click below.",
+  demoLogConfSemPrep: "No order prepared. Run prepare_order first.",
+  demoLogConfirmado: "Order created with the confirmation code.",
+  demoLogIdem: "Repeating the confirmation never duplicates: the same order returns.",
+  demoLogGet: "get_order reads the confirmed order below.",
+  demoLogGetAntes: "No confirmed order yet. Run confirm_order first.",
+  demoConfirmarCta: "Confirm the order", demoCodigo: "confirmation code", demoPedidoId: "order",
 };
 
 const es: Messages = {
@@ -214,6 +236,17 @@ const es: Messages = {
   productSaved: "Producto guardado en el estante.", productRemoved: "Producto quitado del estante.",
   categoryCreated: "Categoría creada.", orderCreated: "Pedido creado.", statusUpdated: "Estado actualizado.",
   keyCreated: "Clave MCP generada.", keyRevoked: "Clave revocada.",
+  demoLogInicio: "Elegir una herramienta del riel ejecuta la demostración.",
+  demoLogBusca: "search_products enciende la etiqueta en el estante.",
+  demoLogLido: "get_product lee precio y stock en la etiqueta.",
+  demoLogPrep: "prepare_order arma el pedido al lado. Nada se crea aún.",
+  demoLogConfirmar: "confirm_order espera el clic de confirmación abajo.",
+  demoLogConfSemPrep: "Ningún pedido preparado. Ejecutar prepare_order antes.",
+  demoLogConfirmado: "Pedido creado con el código de confirmación.",
+  demoLogIdem: "Repetir la confirmación no duplica: vuelve el mismo pedido.",
+  demoLogGet: "get_order lee el pedido confirmado abajo.",
+  demoLogGetAntes: "Ningún pedido confirmado aún. Ejecutar confirm_order antes.",
+  demoConfirmarCta: "Confirmar el pedido", demoCodigo: "código de confirmación", demoPedidoId: "pedido",
 };
 
 export const messages: Record<Locale, Messages> = { pt, en, es };
