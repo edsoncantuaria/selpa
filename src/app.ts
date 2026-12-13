@@ -73,7 +73,7 @@ export function createApp(deps: AppDeps): Hono {
   app.post("/api/auth/register", async (c) => {
     limitAuth(c);
     const body = z.object({
-      name: z.string().min(2, "Me diga o seu nome."), email: z.string().email("E-mail inválido."),
+      name: z.string().min(2, "Informe o nome."), email: z.string().email("E-mail inválido."),
       password: z.string().min(8, "Sua senha precisa de pelo menos 8 caracteres."),
       storeName: z.string().min(2, "Me diga o nome da sua loja."),
     }).parse(await c.req.json());
@@ -118,14 +118,14 @@ export function createApp(deps: AppDeps): Hono {
     limitAuth(c);
     const body = z.object({ email: z.string().email() }).parse(await c.req.json());
     const owner = db.get<Owner>(`SELECT ${OWNER_COLS} FROM owners WHERE email = ?`, body.email.toLowerCase());
-    if (!owner) return c.json({ ok: true, message: "Se este e-mail tiver conta, eu envio o link de recuperação." });
+    if (!owner) return c.json({ ok: true, message: "Se este e-mail tiver conta, o link de recuperação será enviado." });
     const plain = token("rst");
     db.run("INSERT INTO reset_tokens (id, owner_id, token_hash, expires_at, used_at) VALUES (?, ?, ?, ?, NULL)",
       id("rst"), owner.id, sha256(plain), new Date(Date.now() + 3600_000).toISOString());
     const base = process.env.APP_URL ?? "http://localhost:4173";
-    await deps.mailer.send(owner.email, "Recuperar minha senha na Selpa",
+    await deps.mailer.send(owner.email, "Recuperar senha na Selpa",
       `Olá, ${owner.name}. Para trocar a sua senha, abra ${base}/?reset=${plain} em até 1 hora. Se não foi você, ignore este e-mail.`);
-    return c.json({ ok: true, message: "Se este e-mail tiver conta, eu envio o link de recuperação." });
+    return c.json({ ok: true, message: "Se este e-mail tiver conta, o link de recuperação será enviado." });
   });
 
   app.post("/api/auth/reset", async (c) => {
@@ -188,7 +188,7 @@ export function createApp(deps: AppDeps): Hono {
   app.post("/api/products", async (c) => {
     const { store } = sessionOwner(c);
     const body = productBody.parse(await c.req.json());
-    if (findProduct(db, store.id, body.sku)) throw new HttpError(409, "Já tenho um produto com este SKU na prateleira.");
+    if (findProduct(db, store.id, body.sku)) throw new HttpError(409, "Já existe produto com este SKU na prateleira.");
     const pid = id("prd");
     db.run("INSERT INTO products (id, store_id, category_id, sku, name, description, price_cents, stock, photo, active, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
       pid, store.id, body.categoryId, body.sku.trim(), body.name.trim(), body.description.trim(),
@@ -203,7 +203,7 @@ export function createApp(deps: AppDeps): Hono {
     const existing = findProduct(db, store.id, c.req.param("id"));
     if (!existing) throw new HttpError(404, "Produto não encontrado.");
     const clash = findProduct(db, store.id, body.sku);
-    if (clash && clash.id !== existing.id) throw new HttpError(409, "Já tenho um produto com este SKU na prateleira.");
+    if (clash && clash.id !== existing.id) throw new HttpError(409, "Já existe produto com este SKU na prateleira.");
     db.run("UPDATE products SET category_id = ?, sku = ?, name = ?, description = ?, price_cents = ?, stock = ?, photo = ?, active = ? WHERE id = ?",
       body.categoryId, body.sku.trim(), body.name.trim(), body.description.trim(),
       body.priceCents, body.stock, body.photo, body.active ? 1 : 0, existing.id);

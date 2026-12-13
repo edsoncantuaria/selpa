@@ -39,7 +39,7 @@ export async function seedDemo(base) {
     items: [{ productId: created[0].id, qty: 2 }, { productId: created[1].id, qty: 1 }],
   });
   const key = await call("/api/mcp-keys", "POST", {
-    name: "meu assistente", scopes: ["catalog:read", "orders:read", "orders:write"],
+    name: "assistente", scopes: ["catalog:read", "orders:read", "orders:write"],
   });
   return { cookie, mcpToken: key.token, products: created };
 }

@@ -115,7 +115,7 @@ describe("conta, loja e prateleira", () => {
 
 describe("servidor MCP com cliente real", () => {
   it("gera chaves com escopo e o hash não guarda o token", async () => {
-    const full = await call("/api/mcp-keys", "POST", { name: "meu assistente", scopes: ["catalog:read", "orders:read", "orders:write"] });
+    const full = await call("/api/mcp-keys", "POST", { name: "assistente", scopes: ["catalog:read", "orders:read", "orders:write"] });
     mcpToken = (full.data as { token: string }).token;
     expect(mcpToken.startsWith("selpa_mcp_")).toBe(true);
     const row = db.get<{ tokenHash: string }>("SELECT token_hash AS tokenHash FROM mcp_keys LIMIT 1");

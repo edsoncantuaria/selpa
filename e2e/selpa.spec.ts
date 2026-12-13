@@ -13,7 +13,7 @@ test("landing sem overflow e sem erro de console em 1440 e 390", async ({ page }
   for (const width of [1440, 1366, 768, 390]) {
     await page.setViewportSize({ width, height: 900 });
     await page.goto("/");
-    await expect(page.getByRole("heading", { name: /coloco a minha loja/i })).toBeVisible();
+    await expect(page.getByRole("heading", { name: /Loja na prateleira/i })).toBeVisible();
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     expect(overflow).toBeLessThanOrEqual(0);
   }
@@ -27,7 +27,7 @@ test("fluxo completo: prateleira, chave MCP, pedido pelo assistente e cobrança 
   await page.context().addCookies([{ name: name ?? "", value: value ?? "", url: BASE }]);
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: "Minha prateleira" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Prateleira" })).toBeVisible();
   await expect(page.getByText("Café em grãos 500 g")).toBeVisible();
 
   // Cliente MCP real por HTTP: prepara, confirma e o pedido aparece no painel.
@@ -73,13 +73,13 @@ test("fluxo completo: prateleira, chave MCP, pedido pelo assistente e cobrança 
 
   // Trilho de ferramentas com auditoria das chamadas.
   await page.getByRole("button", { name: /Ferramentas/ }).click();
-  await expect(page.getByRole("heading", { name: "Meu trilho de ferramentas" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Trilho de ferramentas" })).toBeVisible();
   await expect(page.getByText("confirm_order").first()).toBeVisible();
 
   // Mobile: barra inferior e sem overflow.
   await page.setViewportSize({ width: 390, height: 844 });
   await page.getByRole("button", { name: /Prateleira/ }).click();
-  await expect(page.getByRole("heading", { name: "Minha prateleira" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Prateleira" })).toBeVisible();
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(overflow).toBeLessThanOrEqual(0);
 });
@@ -97,7 +97,7 @@ test("clean UX: drawer de produto, menu secundário, KPI filtrável e acordeão 
   await page.context().addCookies([{ name: name ?? "", value: value ?? "", url: BASE }]);
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: "Minha prateleira" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Prateleira" })).toBeVisible();
 
   // Alerta KPI clicável de estoque baixo filtra a lista e exibe chip removível.
   const lowStockAlert = page.getByRole("button", { name: /com estoque baixo/i });
@@ -111,7 +111,7 @@ test("clean UX: drawer de produto, menu secundário, KPI filtrável e acordeão 
 
   // Clicar no produto abre o drawer de edição (não formulário permanente).
   await page.getByText("Café em grãos 500 g").click();
-  const drawer = page.getByRole("dialog", { name: "Editar meu produto" });
+  const drawer = page.getByRole("dialog", { name: "Editar produto" });
   await expect(drawer).toBeVisible();
   await expect(drawer.getByLabel("SKU")).toHaveValue("CAF-500");
   await drawer.getByRole("button", { name: "Cancelar" }).click();
@@ -130,7 +130,7 @@ test("clean UX: drawer de produto, menu secundário, KPI filtrável e acordeão 
   const openOrdersAlert = page.getByRole("button", { name: /pedidos abertos/i });
   await expect(openOrdersAlert).toBeVisible();
   await openOrdersAlert.click();
-  await expect(page.getByRole("heading", { name: "Meus pedidos" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Pedidos" })).toBeVisible();
   await expect(page.getByRole("button", { name: /Pedidos abertos/ })).toBeVisible();
   await page.locator("tbody tr").first().click();
   await expect(page.getByRole("dialog", { name: /Detalhes do pedido/ })).toBeVisible();
