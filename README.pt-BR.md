@@ -12,6 +12,7 @@ Catálogo e pedidos da loja, com servidor MCP oficial para o assistente consulta
 - Pedidos do painel ou do assistente caem na mesma lista, com a origem marcada e o estoque baixando em transação.
 - Cobrança por Pix (BR Code gerado localmente), Mercado Pago ou Stripe, em 1 a 12 vezes ou uma parte agora e o resto depois. Webhooks com assinatura verificada e idempotentes.
 - Interface em português, inglês e espanhol, impessoal. Conta do dono com sessão HttpOnly, senha com scrypt, rate limit e recuperação por SMTP.
+- Identidade visual em azul-lagoa: landing prateleira com etiquetas de preço de canto cortado e trilho de ferramentas MCP com demonstração interativa (buscar acende o produto, preparar monta o pedido ao lado, confirmar exige clique e repetir não duplica); trilho à esquerda no painel e fonte Outfit.
 
 ![Prateleira no painel](docs/assets/prateleira-1440.png)
 

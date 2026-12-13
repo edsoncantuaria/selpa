@@ -12,6 +12,7 @@ Store catalog and orders, with an official MCP server so the assistant can check
 - Orders from the panel or from the assistant land in the same list, with source marked and stock decremented in a transaction.
 - Charging by Pix (BR Code generated locally), Mercado Pago or Stripe, in 1–12 installments or part now and the rest later. Webhooks are signature-verified and idempotent.
 - Interface in Portuguese, English and Spanish, impersonal copy. Owner account with HttpOnly session, scrypt password hashing, rate limits and SMTP password recovery.
+- Visual identity in lagoon blue: landing shelf with cut-corner price tags and an interactive MCP tool rail (picking a tool runs the demonstration: search lights the product, prepare drafts the order beside it, confirmation requires a click and repeating never duplicates); left tool rail in the panel, Outfit typeface.
 
 ![Shelf in the panel](docs/assets/prateleira-1440.png)
 
