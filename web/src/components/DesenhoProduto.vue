@@ -7,8 +7,9 @@ defineProps<{ sku: string }>();
 <template>
   <svg viewBox="0 0 120 96" role="img" :aria-label="sku" focusable="false">
     <g v-if="sku === 'CAF-500'" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
-      <path d="M40 34 L46 23 H74 L80 34" />
-      <path d="M40 34 V65 a7 7 0 0 0 7 7 H73 a7 7 0 0 0 7 -7 V34" />
+      <path d="M37 35 L44 25 H76 L83 35" />
+      <path d="M41 30 H79" />
+      <path d="M37 35 V63 a7 7 0 0 0 7 7 H76 a7 7 0 0 0 7 -7 V35" />
       <path d="M51 51 c4 -5 12 -5 16 0 c-4 5 -12 5 -16 0 Z" />
       <path d="M58 47 c-1 3 -1 5 0 8" />
     </g>

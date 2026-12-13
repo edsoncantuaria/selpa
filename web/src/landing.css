@@ -94,7 +94,7 @@
 }
 .trilho-intro p { color: #a9c2ce; line-height: 1.55; margin: 0 0 18px; }
 .trilho-tags {
-  position: relative; display: flex; flex-wrap: wrap; gap: 20px 16px; padding-top: 18px;
+  position: relative; display: flex; flex-wrap: wrap; gap: 15px 16px; padding-top: 18px;
 }
 .trilho-tags::before {
   content: ""; position: absolute; top: 0; left: 2px; right: 2px; height: 3px;
@@ -208,6 +208,7 @@
   .hero h1 { font-size: clamp(28px, 8.4vw, 34px); }
   .landing .btn { min-height: 44px; }
   .landing .btn-primario { min-height: 48px; width: 100%; }
+  .hero-acoes { width: 100%; }
   /* prateleira vira pilha de tábuas */
   .prateleira { display: flex; flex-direction: column; padding-bottom: 0; }
   .prateleira::after, .prateleira::before { display: none; }
