@@ -21,7 +21,7 @@
 .hero p { font-size: 15px; line-height: 1.55; color: #a9c2ce; max-width: 62ch; margin: 0 0 20px; }
 .hero-acoes { display: flex; gap: 8px; flex-wrap: wrap; }
 
-/* prateleira: produtos apoiados numa tábua com sombra */
+/* prateleira: produtos maiores apoiados na tábua, etiqueta de preço sobreposta à tábua */
 .prateleira-wrap { max-width: 1240px; margin: 0 auto; padding: 8px clamp(16px, 4vw, 48px) 0; width: 100%; }
 .prateleira-rotulo {
   display: flex; align-items: center; gap: 8px; color: #a9c2ce; font-weight: 600;
@@ -33,24 +33,41 @@
 }
 .prateleira { position: relative; padding-bottom: 14px; }
 .etiqueta-produto {
-  display: inline-flex; flex-direction: column; align-items: flex-start; gap: 6px;
-  width: clamp(180px, 21%, 250px); padding: 14px 14px 0; vertical-align: bottom;
+  display: inline-flex; flex-direction: column; align-items: flex-start; gap: 7px;
+  width: clamp(196px, 22.5%, 268px); padding: 0 14px 0; vertical-align: bottom;
   animation: assenta 420ms cubic-bezier(0.2, 0.7, 0.2, 1) both; animation-delay: var(--atraso, 0ms);
 }
 .etiqueta-produto.desliza { animation: deslizaParaPedido 640ms cubic-bezier(0.2, 0.7, 0.2, 1) both; }
-.etiqueta-produto img {
-  width: 88px; height: 72px; object-fit: cover; border-radius: var(--radius);
-  border: 1px solid rgba(234, 242, 245, 0.25); display: block; background: #f7f8fa;
+.desenho-produto {
+  width: 100%; height: 116px; display: grid; place-items: center;
+  background: linear-gradient(180deg, rgba(87, 200, 232, 0.16), rgba(87, 200, 232, 0.07));
+  border: 1px solid rgba(234, 242, 245, 0.22); border-radius: var(--radius); color: #dceef5;
 }
-.etiqueta-produto.acesa img { box-shadow: 0 0 0 2px var(--tag); }
-.etiqueta-produto h3 { margin: 0; font-size: 14px; color: #f8fafa; font-weight: 600; }
+.desenho-produto svg { width: 104px; height: 88px; }
+.etiqueta-produto.acesa .desenho-produto { box-shadow: 0 0 0 2px var(--tag); }
+.etiqueta-produto h3 { margin: 2px 0 0; font-size: 15px; color: #f8fafa; font-weight: 600; }
 .landing .estoque { color: #d8e6eb; }
 .landing .estoque::before { background: #5bc4ae; }
 .landing .estoque.aviso::before { background: #e0b26a; }
 .landing .estoque.erro::before { background: #ef9d92; }
+/* etiqueta de canto cortado meio sobre a tábua, com furo pendurado */
+.etiqueta-produto .etiqueta-preco {
+  position: relative; z-index: 2; margin-top: 2px;
+  transform: translateY(11px); min-width: 132px; padding: 7px 16px 7px 22px;
+}
+.etiqueta-produto .etiqueta-preco::before {
+  content: ""; position: absolute; left: 8px; top: 50%; transform: translateY(-50%);
+  width: 7px; height: 7px; border-radius: 50%;
+  background: var(--lagoon); border: 1.5px solid rgba(4, 34, 46, 0.45);
+}
 .prateleira::after {
   content: ""; display: block; width: 100%; height: 10px; border-radius: 3px;
   background: linear-gradient(#e7eef0, #c2d3d9); box-shadow: 0 14px 30px rgba(2, 24, 32, 0.5);
+}
+/* segunda tábua, mais baixa e descentrada: composição de pôster na primeira tela */
+.prateleira::before {
+  content: ""; position: absolute; left: 4%; right: 26%; bottom: 4px; height: 6px; border-radius: 3px;
+  background: linear-gradient(#dde7ea, #b3c5cc); opacity: 0.85;
 }
 
 /* trilho de ferramentas MCP: etiquetas penduradas numa barra */
@@ -154,8 +171,11 @@
   .landing .btn { min-height: 44px; }
   /* prateleira vira pilha de tábuas */
   .prateleira { display: flex; flex-direction: column; padding-bottom: 0; }
-  .prateleira::after { display: none; }
+  .prateleira::after, .prateleira::before { display: none; }
   .etiqueta-produto { width: 100%; padding: 12px 2px 16px; }
+  .desenho-produto { height: 96px; }
+  .desenho-produto svg { width: 92px; height: 74px; }
+  .etiqueta-produto .etiqueta-preco { transform: translateY(9px); }
   .etiqueta-produto::after {
     content: ""; display: block; width: 100%; height: 9px; margin-top: 14px; border-radius: 3px;
     background: linear-gradient(#e7eef0, #c2d3d9); box-shadow: 0 10px 22px rgba(2, 24, 32, 0.45);

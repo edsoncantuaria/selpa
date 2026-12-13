@@ -2,6 +2,7 @@
 import { computed, ref } from "vue";
 import { money } from "../api";
 import { localeTag, type Locale, type Messages } from "../i18n";
+import DesenhoProduto from "./DesenhoProduto.vue";
 import LangSwitch from "./LangSwitch.vue";
 import "../landing.css";
 
@@ -15,10 +16,6 @@ const demoShelf: Etiqueta[] = [
   { name: "Caderno pautado A5", sku: "CAD-A5", cents: 2790, stock: 2 },
   { name: "Vela de baunilha", sku: "VEL-BA", cents: 4200, stock: 0 },
 ];
-function demoPhoto(name: string): string {
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="400" height="200"><rect width="400" height="200" fill="#f7f8fa"/><rect x="150" y="45" width="100" height="110" rx="4" fill="#ffffff" stroke="#e3e6ea"/><rect x="150" y="45" width="100" height="4" fill="#0b6e8c"/><text x="200" y="120" font-family="sans-serif" font-size="34" font-weight="600" fill="#48626e" text-anchor="middle">${name.charAt(0)}</text></svg>`;
-  return `data:image/svg+xml,${encodeURIComponent(svg)}`;
-}
 const railTools = ["search_products", "get_product", "prepare_order", "confirm_order", "get_order"] as const;
 type Ferramenta = (typeof railTools)[number];
 type DemoMsg =
@@ -110,7 +107,7 @@ function estoqueTexto(item: Etiqueta): string {
           :class="{ acesa: acesa === item.sku, desliza: deslizando.includes(item.sku) }"
           :style="{ '--atraso': `${i * 90}ms` }"
         >
-          <img :src="demoPhoto(item.name)" :alt="item.name" />
+          <div class="desenho-produto"><DesenhoProduto :sku="item.sku" /></div>
           <h3>{{ item.name }}</h3>
           <span class="estoque" :class="estoqueClasse(item)">{{ estoqueTexto(item) }}</span>
           <div class="etiqueta-preco">
