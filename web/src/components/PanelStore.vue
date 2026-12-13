@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import { reactive, ref } from "vue";
-import { api, type StoreInfo } from "../api";
+import { api, type NotifyFn, type StoreInfo } from "../api";
 import type { Messages } from "../i18n";
 import UiSelect from "./UiSelect.vue";
 import PhotoField from "./PhotoField.vue";
 
-const props = defineProps<{ t: Messages; store: StoreInfo; notify: (msg: string) => void }>();
+const props = defineProps<{ t: Messages; store: StoreInfo; notify: NotifyFn }>();
 const emit = defineEmits<{ saved: [store: StoreInfo] }>();
 const form = reactive({
   name: props.store.name, description: props.store.description,
@@ -35,8 +35,8 @@ async function save(): Promise<void> {
     <div v-if="error" class="erro-box" role="alert">{{ error }}</div>
     <section class="secao">
       <div class="grade-campos">
-        <label class="campo"><span>{{ t.storePhoto }}</span><PhotoField v-model="form.photo" :label="t.storePhoto" /></label>
-        <label class="campo"><span>{{ t.storeLogo }}</span><PhotoField v-model="form.logo" :label="t.storeLogo" /></label>
+        <label class="campo"><span>{{ t.storePhoto }}</span><PhotoField v-model="form.photo" :label="t.storePhoto" :choose-label="t.photoChoose" :change-label="t.photoChange" :remove-label="t.photoRemove" /></label>
+        <label class="campo"><span>{{ t.storeLogo }}</span><PhotoField v-model="form.logo" :label="t.storeLogo" :choose-label="t.photoChoose" :change-label="t.photoChange" :remove-label="t.photoRemove" /></label>
         <label class="campo"><span>{{ t.storeName }}</span><input v-model="form.name" type="text" /></label>
         <label class="campo"><span>{{ t.currency }}</span>
           <UiSelect v-model="form.currency" :options="currencyOptions" :label="t.currency" /></label>
