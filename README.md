@@ -4,14 +4,14 @@ Store catalog and orders, with an official MCP server so the assistant can check
 
 ![Selpa landing](docs/assets/landing-1440.png)
 
-## What I do with it
+## What it does
 
 - Organized shelf: products with photo, SKU, category, price and stock; store with photo and logo.
-- I create scoped MCP keys (`catalog:read`, `orders:read`, `orders:write`), revoke them whenever I want, and every tool call is logged.
+- Scoped MCP keys (`catalog:read`, `orders:read`, `orders:write`), revocable at any time, with every tool call logged.
 - The assistant searches the shelf (`search_products`, `get_product`, `list_categories`), prepares an order (`prepare_order`), shows the summary and only creates it after confirmation (`confirm_order` with a confirmation code and an idempotency key — repeating it never duplicates the order).
 - Orders from the panel or from the assistant land in the same list, with source marked and stock decremented in a transaction.
-- I charge by Pix (BR Code generated locally), Mercado Pago or Stripe, in 1–12 installments or part now and the rest later. Webhooks are signature-verified and idempotent.
-- Interface in Portuguese, English and Spanish, written in first person. Owner account with HttpOnly session, scrypt password hashing, rate limits and SMTP password recovery.
+- Charging by Pix (BR Code generated locally), Mercado Pago or Stripe, in 1–12 installments or part now and the rest later. Webhooks are signature-verified and idempotent.
+- Interface in Portuguese, English and Spanish, impersonal copy. Owner account with HttpOnly session, scrypt password hashing, rate limits and SMTP password recovery.
 
 ![Shelf in the panel](docs/assets/prateleira-1440.png)
 
