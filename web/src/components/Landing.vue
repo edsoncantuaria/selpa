@@ -141,6 +141,9 @@ function estoqueTexto(item: Etiqueta): string {
           <span class="demo-chip">{{ t.demoTag }}</span>
           <span class="demo-log">{{ log }}</span>
         </div>
+        <div v-if="!leitura && !pedido" class="demo-vazio" aria-hidden="true">
+          <span class="etiqueta-vazia"><span class="furo" /><span class="linha" /><span class="linha curta" /></span>
+        </div>
         <div v-if="leitura" class="demo-leitura">
           <strong>{{ leitura.name }}</strong>
           <span class="num">{{ money(leitura.cents, "BRL", localeTag[locale]) }}</span>

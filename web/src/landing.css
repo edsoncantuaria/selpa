@@ -82,30 +82,41 @@
   background: linear-gradient(#dde7ea, #b3c5cc); opacity: 0.85;
 }
 
-/* trilho de ferramentas MCP: etiquetas penduradas numa barra */
+/* trilho de ferramentas MCP: etiquetas penduradas de verdade no trilho (gancho, furo e fio) */
 .trilho-demo {
-  max-width: 1240px; margin: 44px auto 0; padding: 0 clamp(16px, 4vw, 48px);
+  max-width: 1240px; margin: 68px auto 0; padding: 0 clamp(16px, 4vw, 48px);
   width: 100%; display: grid; grid-template-columns: minmax(300px, 420px) 1fr; gap: 30px; align-items: start;
 }
 .trilho-intro { min-width: 0; }
-.trilho-intro h2 { font-size: 18px; margin: 0 0 6px; color: #f8fafa; }
+.trilho-intro h2, .como h2, .preco-faixa h2 {
+  font-size: clamp(22px, 2.4vw, 30px); font-weight: 600; letter-spacing: -0.02em;
+  line-height: 1.15; margin: 0 0 10px; color: #f8fafa;
+}
 .trilho-intro p { color: #a9c2ce; line-height: 1.55; margin: 0 0 18px; }
 .trilho-tags {
-  position: relative; display: flex; flex-wrap: wrap; gap: 12px 14px; padding-top: 16px;
+  position: relative; display: flex; flex-wrap: wrap; gap: 20px 16px; padding-top: 18px;
 }
 .trilho-tags::before {
   content: ""; position: absolute; top: 0; left: 2px; right: 2px; height: 3px;
   background: var(--tag); border-radius: 2px;
 }
 .ferramenta-tag {
-  position: relative; display: inline-flex; align-items: center; min-height: 36px; padding: 7px 13px;
+  position: relative; display: inline-flex; align-items: flex-end; min-height: 40px; padding: 12px 13px 7px;
   background: rgba(4, 34, 46, 0.55); color: #eaf2f5; border: 1px solid rgba(87, 200, 232, 0.5);
   clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 0 100%);
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12.5px; font-weight: 500;
 }
+/* gancho que abraça o trilho e desce como fio até a etiqueta */
 .ferramenta-tag::before {
-  content: ""; position: absolute; top: -16px; left: 50%; transform: translateX(-50%);
-  width: 2px; height: 16px; background: rgba(87, 200, 232, 0.55);
+  content: ""; position: absolute; top: -19px; left: 50%; transform: translateX(-50%);
+  width: 9px; height: 19px; border: 2px solid rgba(87, 200, 232, 0.6); border-bottom: none;
+  border-radius: 5px 5px 0 0;
+}
+/* furo recebendo o fio no topo da etiqueta */
+.ferramenta-tag::after {
+  content: ""; position: absolute; top: 4px; left: 50%; transform: translateX(-50%);
+  width: 7px; height: 7px; border-radius: 50%;
+  background: var(--deep); border: 1.5px solid rgba(87, 200, 232, 0.6);
 }
 .ferramenta-tag:hover { background: rgba(87, 200, 232, 0.2); }
 .ferramenta-tag:active { background: var(--tag); color: var(--deep); }
@@ -118,6 +129,22 @@
 }
 .demo-cabeca { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 4px; }
 .demo-log { color: #a9c2ce; font-size: 13px; line-height: 1.5; }
+/* estado inicial desenhado: pedido vazio como etiqueta em branco pendurada */
+.demo-vazio { display: grid; place-items: center; padding: 14px 0 12px; }
+.etiqueta-vazia {
+  position: relative; display: block; width: 168px; height: 76px;
+  background: rgba(234, 242, 245, 0.05); border: 1.5px dashed rgba(234, 242, 245, 0.28);
+  clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 0 100%);
+}
+.etiqueta-vazia .furo {
+  position: absolute; top: 6px; left: 10px; width: 8px; height: 8px; border-radius: 50%;
+  background: var(--deep); border: 1.5px solid rgba(234, 242, 245, 0.3);
+}
+.etiqueta-vazia .linha {
+  position: absolute; left: 14px; right: 20px; height: 8px; border-radius: 3px;
+  background: rgba(234, 242, 245, 0.1); top: 26px;
+}
+.etiqueta-vazia .linha.curta { right: 56px; top: 44px; }
 .demo-leitura {
   display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
   border-bottom: 1px solid rgba(234, 242, 245, 0.14); padding: 10px 0; color: #f8fafa; font-size: 14px;
@@ -144,8 +171,7 @@
 .demo-nota { margin: 8px 0 0; color: var(--tag); font-size: 13px; }
 
 /* passos e preço, sem caixas: texto direto sobre o campo */
-.como { max-width: 1240px; margin: 0 auto; padding: 44px clamp(16px, 4vw, 48px) 40px; width: 100%; }
-.como h2 { font-size: 18px; margin: 0 0 16px; color: #f8fafa; }
+.como { max-width: 1240px; margin: 0 auto; padding: 64px clamp(16px, 4vw, 48px) 48px; width: 100%; }
 .como-grade { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0 36px; border-top: 1px solid rgba(234, 242, 245, 0.14); }
 .como-item { padding: 18px 0 4px; }
 .como-item .passo { color: var(--tag); font-weight: 600; font-size: 14px; }
@@ -154,7 +180,6 @@
 
 .preco-faixa { background: var(--deep); }
 .preco-faixa-dentro { max-width: 1240px; margin: 0 auto; padding: 34px clamp(16px, 4vw, 48px) 44px; }
-.preco-faixa h2 { font-size: 18px; margin: 0 0 8px; color: #f8fafa; }
 .preco-faixa p { color: #a9c2ce; line-height: 1.55; max-width: 72ch; margin-bottom: 16px; }
 .preco-faixa .btn-vazado { background: transparent; color: #eaf2f5; border-color: rgba(234, 242, 245, 0.4); }
 .preco-faixa .btn-vazado:hover { background: rgba(234, 242, 245, 0.1); }
@@ -195,11 +220,12 @@
     background: linear-gradient(#e7eef0, #c2d3d9); box-shadow: 0 10px 22px rgba(2, 24, 32, 0.45);
   }
   /* trilho vira faixa horizontal rolável logo após a prateleira */
-  .trilho-demo { grid-template-columns: minmax(0, 1fr); margin-top: 36px; }
+  .trilho-demo { grid-template-columns: minmax(0, 1fr); margin-top: 44px; }
   .trilho-intro { min-width: 0; }
   .trilho-tags { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 6px; border-top: 3px solid var(--tag); }
   .trilho-tags::before { content: none; }
   .ferramenta-tag { flex: none; min-height: 44px; }
+  .como { padding-top: 44px; }
   .como-grade { grid-template-columns: 1fr; }
   .como-item + .como-item { border-top: 1px solid rgba(234, 242, 245, 0.14); margin-top: 8px; }
 }
