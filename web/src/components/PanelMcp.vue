@@ -91,7 +91,12 @@ async function revoke(): Promise<void> {
 }
 async function copyToken(): Promise<void> {
   if (!newToken.value) return;
-  await navigator.clipboard.writeText(newToken.value);
+  try {
+    await navigator.clipboard.writeText(newToken.value);
+  } catch {
+    return; // sem acesso a area de transferencia, a caixa fica para copiar manualmente
+  }
+  newToken.value = "";
   props.notify(props.t.copied);
 }
 </script>
