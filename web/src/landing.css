@@ -16,10 +16,22 @@
 .landing .btn-vazado { background: transparent; color: #eaf2f5; border-color: rgba(234, 242, 245, 0.4); }
 .landing .btn-vazado:hover { background: rgba(234, 242, 245, 0.1); }
 
-.hero { padding: 52px clamp(16px, 4vw, 48px) 30px; max-width: 1240px; margin: 0 auto; width: 100%; }
-.hero h1 { font-size: 34px; line-height: 1.14; margin: 0 0 12px; max-width: 26ch; font-weight: 600; letter-spacing: -0.02em; color: #f8fafa; }
-.hero p { font-size: 15px; line-height: 1.55; color: #a9c2ce; max-width: 62ch; margin: 0 0 20px; }
+.hero { padding: 40px clamp(16px, 4vw, 48px) 24px; max-width: 1240px; margin: 0 auto; width: 100%; }
+.hero h1 {
+  font-size: clamp(36px, 4.8vw, 60px); line-height: 1.05; margin: 0 0 18px;
+  font-weight: 600; letter-spacing: -0.03em; color: #f8fafa;
+}
+.hero-rodape { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; flex-wrap: wrap; }
+.hero p { font-size: 16px; line-height: 1.55; color: #a9c2ce; max-width: 54ch; margin: 0; }
 .hero-acoes { display: flex; gap: 8px; flex-wrap: wrap; }
+
+/* CTA primário da tela: ciano-etiqueta com tinta escura (AA 8,5:1) */
+.landing .btn-primario {
+  background: var(--tag); color: var(--deep); border-color: transparent;
+  min-height: 52px; padding: 12px 24px; font-size: 15px; font-weight: 600;
+}
+.landing .btn-primario:hover { background: #74d3ee; }
+.landing .btn-primario:focus-visible { outline: 2px solid #f8fafa; outline-offset: 2px; }
 
 /* prateleira: produtos maiores apoiados na tábua, etiqueta de preço sobreposta à tábua */
 .prateleira-wrap { max-width: 1240px; margin: 0 auto; padding: 8px clamp(16px, 4vw, 48px) 0; width: 100%; }
@@ -121,7 +133,7 @@
   background: rgba(87, 200, 232, 0.1); color: var(--tag);
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; word-break: break-all;
 }
-.demo-pedido .btn-claro { margin-top: 12px; }
+.demo-pedido .btn-primario { margin-top: 12px; }
 .demo-confirmado { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 12px; color: #f8fafa; font-size: 13px; }
 .selo-assentado {
   display: inline-flex; align-items: center; gap: 6px; background: var(--tag); color: var(--deep);
@@ -167,8 +179,10 @@
 }
 
 @media (max-width: 860px) {
-  .hero h1 { font-size: 26px; }
+  .hero { padding-top: 30px; }
+  .hero h1 { font-size: clamp(28px, 8.4vw, 34px); }
   .landing .btn { min-height: 44px; }
+  .landing .btn-primario { min-height: 48px; width: 100%; }
   /* prateleira vira pilha de tábuas */
   .prateleira { display: flex; flex-direction: column; padding-bottom: 0; }
   .prateleira::after, .prateleira::before { display: none; }

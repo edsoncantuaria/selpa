@@ -89,9 +89,11 @@ function estoqueTexto(item: Etiqueta): string {
 
     <section class="hero">
       <h1>{{ t.heroTitle }}</h1>
-      <p>{{ t.heroBody }}</p>
-      <div class="hero-acoes">
-        <button class="btn btn-claro" @click="emit('abrir', 'register')">{{ t.heroCta }}</button>
+      <div class="hero-rodape">
+        <p>{{ t.heroBody }}</p>
+        <div class="hero-acoes">
+          <button class="btn btn-primario" @click="emit('abrir', 'register')">{{ t.heroCta }}</button>
+        </div>
       </div>
     </section>
 
@@ -153,7 +155,7 @@ function estoqueTexto(item: Etiqueta): string {
           </ul>
           <div class="demo-linha demo-total"><span>{{ t.total }}</span><strong class="num">{{ money(pedido.totalCents, "BRL", localeTag[locale]) }}</strong></div>
           <code class="demo-token">{{ t.demoCodigo }}: {{ pedido.token }}</code>
-          <button v-if="pedindoConfirmacao && !pedidoId" class="btn btn-claro" @click="confirmar">
+          <button v-if="pedindoConfirmacao && !pedidoId" class="btn btn-primario" @click="confirmar">
             {{ t.demoConfirmarCta }}
           </button>
           <div v-if="pedidoId" class="demo-confirmado">
