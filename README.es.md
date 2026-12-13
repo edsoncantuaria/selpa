@@ -11,7 +11,7 @@ Catálogo y pedidos de la tienda, con servidor MCP oficial para que el asistente
 - El asistente busca en el estante, prepara el pedido, muestra el resumen y solo lo crea con confirmación (código de confirmación + clave de idempotencia: repetir no duplica).
 - El cobro es por Pix, Mercado Pago o Stripe, en 1 a 12 cuotas o una parte ahora y el resto después. Webhooks con firma verificada e idempotentes.
 - Interfaz en portugués, inglés y español, impersonal. Cuenta con sesión HttpOnly, contraseña con scrypt, límite de intentos y recuperación por SMTP.
-- Identidad visual en azul-lagoa: landing estante con etiquetas de precio de esquina recortada y riel de herramientas MCP con demostración interactiva (buscar enciende el producto, preparar arma el pedido al lado, confirmar exige un clic y repetir no duplica); riel a la izquierda en el panel y tipografía Outfit.
+- Identidad visual en azul-lagoa: landing estante con productos de ejemplo dibujados en línea sobre fondo tintado, etiquetas de precio de esquina recortada superpuestas al tablón y CTA primario "Crear tienda" en cian bajo título display; el riel de herramientas MCP cuelga las etiquetas por gancho y agujero y el pedido vacío aparece como etiqueta en blanco (buscar enciende el producto, preparar arma el pedido al lado, confirmar exige un clic y repetir no duplica); riel a la izquierda en el panel y tipografía Outfit.
 
 ![Estante en el panel](docs/assets/prateleira-1440.png)
 
