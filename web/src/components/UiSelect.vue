@@ -10,11 +10,12 @@ function choose(value: string): void { emit("update:modelValue", value); open.va
 </script>
 
 <template>
-  <div class="select-proprio">
-    <button type="button" class="select-botao" :aria-expanded="open" aria-haspopup="listbox" @click="open = !open">
+  <div class="select-proprio" @keydown.esc="open = false">
+    <button type="button" class="select-botao" :aria-expanded="open" aria-haspopup="listbox" @click.stop="open = !open">
       <span>{{ current }}</span><span aria-hidden="true">▾</span>
     </button>
-    <div v-if="open" class="select-lista" role="listbox" :aria-label="label">
+    <div v-if="open" class="menu-fundo" aria-hidden="true" @click.stop="open = false" />
+    <div v-if="open" class="select-lista" role="listbox" :aria-label="label" @click.stop>
       <button
         v-for="option in options" :key="option.value" type="button" role="option"
         :aria-selected="option.value === modelValue" @click="choose(option.value)"

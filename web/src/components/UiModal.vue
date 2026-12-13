@@ -1,6 +1,14 @@
 <script setup lang="ts">
+import { onMounted, onUnmounted } from "vue";
+
 defineProps<{ title: string }>();
 const emit = defineEmits<{ close: [] }>();
+
+function onKeydown(event: KeyboardEvent): void {
+  if (event.key === "Escape") emit("close");
+}
+onMounted(() => window.addEventListener("keydown", onKeydown));
+onUnmounted(() => window.removeEventListener("keydown", onKeydown));
 </script>
 
 <template>

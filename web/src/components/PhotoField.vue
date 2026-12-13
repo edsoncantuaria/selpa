@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref } from "vue";
 
-defineProps<{ modelValue: string; label: string }>();
+defineProps<{ modelValue: string; label: string; chooseLabel?: string; changeLabel?: string; removeLabel?: string }>();
 const emit = defineEmits<{ "update:modelValue": [value: string] }>();
 const input = ref<HTMLInputElement | null>(null);
 
@@ -28,10 +28,10 @@ function onFile(event: Event): void {
     <img v-if="modelValue" :src="modelValue" :alt="label" />
     <div class="foto-acoes">
       <button type="button" class="btn btn-vazado btn-pequeno" @click="input?.click()">
-        {{ modelValue ? "Trocar a foto" : "Escolher a foto" }}
+        {{ modelValue ? (changeLabel ?? "Trocar a foto") : (chooseLabel ?? "Escolher a foto") }}
       </button>
       <button v-if="modelValue" type="button" class="btn btn-vazado btn-pequeno" @click="emit('update:modelValue', '')">
-        Remover
+        {{ removeLabel ?? "Remover" }}
       </button>
     </div>
     <input ref="input" type="file" accept="image/png,image/jpeg,image/webp" hidden @change="onFile" />
