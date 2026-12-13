@@ -145,6 +145,18 @@ test("clean UX: drawer de produto, menu secundário, KPI filtrável e acordeão 
   await expect(catalogGroup).toHaveAttribute("aria-expanded", "true");
   await expect(page.getByText("list_categories")).toBeVisible();
 
+  // Chave nova: toast acionavel copia e a caixa com a chave some da tela.
+  await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.getByRole("button", { name: "Gerar chave" }).first().click();
+  const keyModal = page.getByRole("dialog", { name: "Gerar chave" });
+  await keyModal.getByLabel(/Nome da chave/).fill("assistente e2e");
+  await keyModal.getByRole("button", { name: "Gerar chave" }).click();
+  await expect(page.locator(".chave-nova")).toBeVisible();
+  await expect(page.getByText("Chave MCP gerada.")).toBeVisible();
+  await page.locator(".toast").getByRole("button", { name: "Copiar" }).click();
+  await expect(page.locator(".chave-nova")).toHaveCount(0);
+  await expect(page.getByText("Copiado.")).toBeVisible();
+
   // Mobile 390px sem overflow nas abas principais.
   await page.setViewportSize({ width: 390, height: 844 });
   for (const label of [/Prateleira/, /Pedidos/, /Ferramentas/]) {
