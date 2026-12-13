@@ -152,12 +152,27 @@ function toggleOpenOrdersAlert(): void {
   <div v-else-if="store" class="painel">
     <nav class="trilho" :aria-label="t.mcpTitle">
       <span class="logo-mark">S</span>
-      <button :aria-current="tab === 'catalog' ? 'page' : undefined" @click="goTab('catalog')">{{ t.navCatalog }}</button>
-      <button :aria-current="tab === 'orders' ? 'page' : undefined" @click="goTab('orders')">{{ t.navOrders }}</button>
-      <button :aria-current="tab === 'mcp' ? 'page' : undefined" @click="goTab('mcp')">{{ t.navMcp }}</button>
-      <button :aria-current="tab === 'store' ? 'page' : undefined" @click="goTab('store')">{{ t.navStore }}</button>
+      <button :aria-current="tab === 'catalog' ? 'page' : undefined" @click="goTab('catalog')">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18" /><path d="M3 12h18" /><path d="M3 19h18" /><rect x="6" y="7" width="6" height="4.5" rx="1" /><rect x="14" y="14.5" width="5" height="4.5" rx="1" /></svg>
+        <span>{{ t.navCatalog }}</span>
+      </button>
+      <button :aria-current="tab === 'orders' ? 'page' : undefined" @click="goTab('orders')">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2" /><path d="M9 8h6M9 12h6M9 16h4" /></svg>
+        <span>{{ t.navOrders }}</span>
+      </button>
+      <button :aria-current="tab === 'mcp' ? 'page' : undefined" @click="goTab('mcp')">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3v4M15 3v4" /><path d="M7 7h10v4a5 5 0 0 1-10 0z" /><path d="M12 16v5" /></svg>
+        <span>{{ t.navMcp }}</span>
+      </button>
+      <button :aria-current="tab === 'store' ? 'page' : undefined" @click="goTab('store')">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9 5.5 4h13L20 9" /><path d="M4.5 9a2.5 2.5 0 0 0 5 0 2.5 2.5 0 0 0 5 0 2.5 2.5 0 0 0 5 0" /><path d="M5.5 11.5V20h13v-8.5" /><path d="M10 20v-5h4v5" /></svg>
+        <span>{{ t.navStore }}</span>
+      </button>
       <div class="spacer" />
-      <button @click="logout">{{ t.logout }}</button>
+      <button @click="logout">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 21H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3" /><path d="M16 17l5-5-5-5" /><path d="M21 12H9" /></svg>
+        <span>{{ t.logout }}</span>
+      </button>
     </nav>
     <main class="conteudo">
       <div class="topo">
