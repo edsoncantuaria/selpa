@@ -49,7 +49,7 @@ try {
     await page.evaluate(() => localStorage.setItem("selpa-session", "1"));
     await page.context().addCookies([{ name, value, url: BASE }]);
     await page.goto(BASE);
-    await page.getByRole("heading", { name: "Minha prateleira" }).waitFor();
+    await page.getByRole("heading", { name: "Prateleira" }).waitFor();
     await page.waitForTimeout(400);
     await page.screenshot({ path: `capturas/prateleira-${width}.png` });
     if (width === 1440 || width === 390) {

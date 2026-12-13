@@ -165,7 +165,7 @@ export function consumeConfirmation(db: Db, storeId: string, keyId: string, plai
     "SELECT id, payload, expires_at AS expiresAt, used_at AS usedAt FROM confirmations WHERE store_id = ? AND key_id = ? AND token_hash = ?",
     storeId, keyId, sha256(plain),
   );
-  if (!row) throw new HttpError(400, "Confirmação inválida. Prepare o pedido de novo e peça o meu sim.");
+  if (!row) throw new HttpError(400, "Confirmação inválida. Prepare o pedido de novo e peça confirmação.");
   if (row.usedAt) throw new HttpError(409, "Esta confirmação já foi usada.");
   if (row.expiresAt < nowIso()) throw new HttpError(410, "A confirmação expirou. Prepare o pedido de novo.");
   db.run("UPDATE confirmations SET used_at = ? WHERE id = ?", nowIso(), row.id);

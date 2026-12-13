@@ -12,19 +12,19 @@ export const MCP_CATALOG = {
   tools: [
     { name: "search_products", scope: "catalog:read", description: "Busco produtos na prateleira por nome, SKU ou categoria, com preço e estoque." },
     { name: "get_product", scope: "catalog:read", description: "Confiro um produto pelo SKU ou id: preço, estoque e descrição." },
-    { name: "list_categories", scope: "catalog:read", description: "Listo as categorias da minha loja." },
+    { name: "list_categories", scope: "catalog:read", description: "Lista as categorias da loja." },
     { name: "prepare_order", scope: "orders:write", description: "Monto o pedido e devolvo o resumo com um código de confirmação. Nada é criado ainda." },
     { name: "confirm_order", scope: "orders:write", description: "Confirmo com o código e a chave de idempotência: aí sim o pedido nasce e o estoque baixa." },
     { name: "get_order", scope: "orders:read", description: "Consulto um pedido pelo código, com itens, total e saldo." },
-    { name: "list_orders", scope: "orders:read", description: "Listo os pedidos recentes, filtrando por estado se eu quiser." },
+    { name: "list_orders", scope: "orders:read", description: "Lista os pedidos recentes, com filtro opcional por estado." },
   ],
   resources: [
-    { uri: "selpa://store", description: "Dados da minha loja." },
+    { uri: "selpa://store", description: "Dados da loja." },
     { uri: "selpa://catalog", description: "Catálogo completo com preço e estoque." },
     { uri: "selpa://orders/{code}", description: "Um pedido pelo código." },
   ],
   prompts: [
-    { name: "montar_pedido", description: "Guio o assistente a montar um pedido e pedir a minha confirmação." },
+    { name: "montar_pedido", description: "Guia para montar um pedido e pedir confirmação." },
     { name: "conferir_estoque", description: "Guio o assistente a conferir estoque e preço antes de prometer prazo." },
   ],
 };
@@ -40,7 +40,7 @@ export function createMcpServer(db: Db, store: Store, key: McpKey): McpServer {
   async function guard<T>(tool: string, scope: Scope, detail: string, fn: () => T): Promise<ReturnType<typeof text>> {
     const started = Date.now();
     try {
-      if (!hasScope(key, scope)) throw new HttpError(403, `Esta chave não tem o escopo ${scope}. Peça para eu gerar outra chave no painel.`);
+      if (!hasScope(key, scope)) throw new HttpError(403, `Esta chave não tem o escopo ${scope}. Solicitar outra chave no painel.`);
       const out = fn();
       audit(db, store.id, key.id, tool, true, detail, Date.now() - started);
       return text(out);
@@ -64,7 +64,7 @@ export function createMcpServer(db: Db, store: Store, key: McpKey): McpServer {
       return productView(db, product);
     }));
 
-  server.tool("list_categories", "Listo as categorias da minha loja.", {},
+  server.tool("list_categories", "Lista as categorias da loja.", {},
     async () => guard("list_categories", "catalog:read", "",
       () => db.all("SELECT id, name FROM categories WHERE store_id = ? ORDER BY name", store.id)));
 
@@ -103,12 +103,12 @@ export function createMcpServer(db: Db, store: Store, key: McpKey): McpServer {
       return orderView(db, order);
     }));
 
-  server.tool("list_orders", "Listo os pedidos recentes, filtrando por estado se eu quiser (novo, confirmado, separando, entregue, cancelado).",
+  server.tool("list_orders", "Lista os pedidos recentes, com filtro opcional por estado (novo, confirmado, separando, entregue, cancelado).",
     { status: z.string().optional() },
     async ({ status }) => guard("list_orders", "orders:read", status ?? "",
       () => listOrders(db, store.id, status ?? "").slice(0, 50).map((o) => orderView(db, o))));
 
-  server.resource("store", "selpa://store", { mimeType: "application/json", description: "Dados da minha loja." },
+  server.resource("store", "selpa://store", { mimeType: "application/json", description: "Dados da loja." },
     async (uri) => {
       audit(db, store.id, key.id, "resource:store", hasScope(key, "catalog:read"), "", 0);
       if (!hasScope(key, "catalog:read")) throw new Error("Esta chave não tem o escopo catalog:read.");
@@ -133,7 +133,7 @@ export function createMcpServer(db: Db, store: Store, key: McpKey): McpServer {
       return { contents: [{ uri: uri.href, mimeType: "application/json", text: JSON.stringify(orderView(db, order), null, 2) }] };
     });
 
-  server.prompt("montar_pedido", "Guio o assistente a montar um pedido e pedir a minha confirmação.",
+  server.prompt("montar_pedido", "Guia para montar um pedido e pedir confirmação.",
     { need: z.string().optional() },
     ({ need }) => ({
       messages: [{
