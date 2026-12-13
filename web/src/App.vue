@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from "vue";
-import { api, money, type StoreInfo } from "./api";
+import { api, money, type StoreInfo, type ToastAction } from "./api";
 import { messages, localeTag, type Locale } from "./i18n";
 import PanelCatalog from "./components/PanelCatalog.vue";
 import PanelOrders from "./components/PanelOrders.vue";
@@ -15,11 +15,14 @@ const locale = ref<Locale>((localStorage.getItem("selpa-locale") as Locale) || "
 const t = computed(() => messages[locale.value]);
 const view = ref<View>("landing");
 const tab = ref<Tab>("catalog");
+const catalogQuickFilter = ref<"all" | "lowStock">("all");
+const ordersQuickFilter = ref<"all" | "open">("all");
 const store = ref<StoreInfo | null>(null);
 const ownerName = ref("");
 const error = ref("");
 const notice = ref("");
-const toast = ref("");
+const toast = ref<{ msg: string; action?: ToastAction } | null>(null);
+let toastTimer: ReturnType<typeof setTimeout> | null = null;
 const summary = ref({ products: 0, lowStock: 0, openOrders: 0, mcpCalls: 0 });
 const auth = reactive({ name: "", email: "", password: "", storeName: "" });
 const resetToken = ref(new URLSearchParams(location.search).get("reset") ?? "");
@@ -29,9 +32,16 @@ function setLocale(next: Locale): void {
   localStorage.setItem("selpa-locale", next);
   document.documentElement.lang = localeTag[next];
 }
-function notify(msg: string): void {
-  toast.value = msg;
-  setTimeout(() => { toast.value = ""; }, 3200);
+function notify(msg: string, action?: ToastAction): void {
+  if (toastTimer) clearTimeout(toastTimer);
+  toast.value = { msg, action };
+  toastTimer = setTimeout(() => { toast.value = null; }, action ? 5500 : 3200);
+}
+function runToastAction(): void {
+  const action = toast.value?.action;
+  toast.value = null;
+  if (toastTimer) clearTimeout(toastTimer);
+  action?.onClick();
 }
 async function loadSummary(): Promise<void> {
   try { summary.value = await api("/api/summary"); } catch { /* resumo é apoio */ }
@@ -85,6 +95,24 @@ async function logout(): Promise<void> {
   store.value = null; localStorage.removeItem("selpa-session"); view.value = "landing";
 }
 function goTab(next: Tab): void { tab.value = next; void loadSummary(); }
+function toggleLowStockAlert(): void {
+  if (tab.value === "catalog" && catalogQuickFilter.value === "lowStock") {
+    catalogQuickFilter.value = "all";
+  } else {
+    catalogQuickFilter.value = "lowStock";
+    tab.value = "catalog";
+    void loadSummary();
+  }
+}
+function toggleOpenOrdersAlert(): void {
+  if (tab.value === "orders" && ordersQuickFilter.value === "open") {
+    ordersQuickFilter.value = "all";
+  } else {
+    ordersQuickFilter.value = "open";
+    tab.value = "orders";
+    void loadSummary();
+  }
+}
 
 const demoShelf = [
   { name: "Café em grãos 500 g", sku: "CAF-500", cents: 4990, stock: 18, hue: "#0b6e8c" },
@@ -113,7 +141,6 @@ const railTools = ["search_products", "get_product", "prepare_order", "confirm_o
       <p>{{ t.heroBody }}</p>
       <div class="hero-acoes">
         <button class="btn btn-claro" @click="view = 'register'">{{ t.heroCta }}</button>
-        <button class="btn btn-vazado" @click="view = 'login'">{{ t.login }}</button>
       </div>
     </section>
 
@@ -123,11 +150,13 @@ const railTools = ["search_products", "get_product", "prepare_order", "confirm_o
         <article v-for="item in demoShelf" :key="item.sku" class="etiqueta">
           <img :src="demoPhoto(item.hue, item.name)" :alt="item.name" />
           <h3>{{ item.name }}</h3>
-          <span class="sku">{{ item.sku }}</span>
-          <div class="preco num">{{ money(item.cents, "BRL", localeTag[locale]) }}</div>
           <span class="estoque" :class="item.stock <= 0 ? 'erro' : item.stock <= 3 ? 'aviso' : 'ok'">
             {{ item.stock <= 0 ? t.outStock : `${item.stock} ${t.inStock}` }}
           </span>
+          <div class="etiqueta-preco">
+            <span class="sku">{{ item.sku }}</span>
+            <strong class="preco num">{{ money(item.cents, "BRL", localeTag[locale]) }}</strong>
+          </div>
         </article>
       </div>
     </section>
@@ -202,16 +231,58 @@ const railTools = ["search_products", "get_product", "prepare_order", "confirm_o
         <LangSwitch :locale="locale" @change="setLocale" />
       </div>
       <div class="resumo">
-        <div><b class="num">{{ summary.products }}</b><span>{{ t.summaryProducts }}</span></div>
-        <div><b class="num">{{ summary.lowStock }}</b><span>{{ t.summaryLow }}</span></div>
-        <div><b class="num">{{ summary.openOrders }}</b><span>{{ t.summaryOrders }}</span></div>
-        <div><b class="num">{{ summary.mcpCalls }}</b><span>{{ t.summaryCalls }}</span></div>
+        <div class="resumo-alertas">
+          <button
+            v-if="summary.lowStock > 0"
+            type="button"
+            class="alerta-kpi aviso"
+            :aria-pressed="tab === 'catalog' && catalogQuickFilter === 'lowStock'"
+            @click="toggleLowStockAlert"
+          >
+            <strong class="num">{{ summary.lowStock }}</strong>
+            <span>{{ t.summaryLow }}</span>
+          </button>
+          <button
+            v-if="summary.openOrders > 0"
+            type="button"
+            class="alerta-kpi info"
+            :aria-pressed="tab === 'orders' && ordersQuickFilter === 'open'"
+            @click="toggleOpenOrdersAlert"
+          >
+            <strong class="num">{{ summary.openOrders }}</strong>
+            <span>{{ t.summaryOrders }}</span>
+          </button>
+        </div>
+        <span class="resumo-discreto num">
+          {{ summary.products }} {{ t.summaryProducts }} · {{ summary.mcpCalls }} {{ t.summaryCalls }}
+        </span>
       </div>
-      <PanelCatalog v-if="tab === 'catalog'" :t="t" :locale="locale" :store="store" :notify="notify" />
-      <PanelOrders v-else-if="tab === 'orders'" :t="t" :locale="locale" :store="store" :notify="notify" />
-      <PanelMcp v-else-if="tab === 'mcp'" :t="t" :locale="locale" :notify="notify" />
+      <PanelCatalog
+        v-if="tab === 'catalog'"
+        :t="t"
+        :locale="locale"
+        :store="store"
+        :notify="notify"
+        :quick-filter="catalogQuickFilter"
+        @update:quick-filter="catalogQuickFilter = $event"
+        @changed="loadSummary"
+      />
+      <PanelOrders
+        v-else-if="tab === 'orders'"
+        :t="t"
+        :locale="locale"
+        :store="store"
+        :notify="notify"
+        :quick-filter="ordersQuickFilter"
+        @update:quick-filter="ordersQuickFilter = $event"
+        @changed="loadSummary"
+      />
+      <PanelMcp v-else-if="tab === 'mcp'" :t="t" :locale="locale" :notify="notify" @changed="loadSummary" />
       <PanelStore v-else :t="t" :store="store" :notify="notify" @saved="store = $event" />
     </main>
   </div>
-  <div v-if="toast" class="toast" role="status">{{ toast }}</div>
+  <div v-if="toast" class="toast" role="status">
+    <span>{{ toast.msg }}</span>
+    <button v-if="toast.action" type="button" class="toast-acao" @click="runToastAction">{{ toast.action.label }}</button>
+  </div>
 </template>

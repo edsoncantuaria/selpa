@@ -83,3 +83,73 @@ test("fluxo completo: prateleira, chave MCP, pedido pelo assistente e cobrança 
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(overflow).toBeLessThanOrEqual(0);
 });
+
+test("clean UX: drawer de produto, menu secundário, KPI filtrável e acordeão MCP", async ({ page }) => {
+  const loginRes = await fetch(`${BASE}/api/auth/login`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ email: "lia@lojadala.example", password: "demonstracao-1" }),
+  });
+  expect(loginRes.ok).toBe(true);
+  const rawCookie = (loginRes.headers.get("set-cookie") ?? "").split(";")[0] ?? "";
+  const [name, value] = rawCookie.split("=");
+  await page.addInitScript(() => localStorage.setItem("selpa-session", "1"));
+  await page.context().addCookies([{ name: name ?? "", value: value ?? "", url: BASE }]);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: "Minha prateleira" })).toBeVisible();
+
+  // Alerta KPI clicável de estoque baixo filtra a lista e exibe chip removível.
+  const lowStockAlert = page.getByRole("button", { name: /com estoque baixo/i });
+  await expect(lowStockAlert).toBeVisible();
+  await lowStockAlert.click();
+  await expect(lowStockAlert).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByText("Caderno pautado A5")).toBeVisible();
+  await expect(page.getByText("Café em grãos 500 g")).toHaveCount(0);
+  await page.getByRole("button", { name: /Estoque baixo/ }).click();
+  await expect(page.getByText("Café em grãos 500 g")).toBeVisible();
+
+  // Clicar no produto abre o drawer de edição (não formulário permanente).
+  await page.getByText("Café em grãos 500 g").click();
+  const drawer = page.getByRole("dialog", { name: "Editar meu produto" });
+  await expect(drawer).toBeVisible();
+  await expect(drawer.getByLabel("SKU")).toHaveValue("CAF-500");
+  await drawer.getByRole("button", { name: "Cancelar" }).click();
+  await expect(drawer).toHaveCount(0);
+
+  // Menu "…" secundário abre modal de nova categoria.
+  await page.getByRole("button", { name: "Mais ações", exact: true }).click();
+  await page.getByRole("menuitem", { name: "Nova categoria" }).click();
+  const catModal = page.getByRole("dialog", { name: "Nova categoria" });
+  await expect(catModal).toBeVisible();
+  await catModal.getByLabel("Nome da categoria").fill("Presentes");
+  await catModal.getByRole("button", { name: "Salvar" }).click();
+  await expect(page.getByText("Categoria criada.")).toBeVisible();
+
+  // Alerta KPI de pedidos abertos leva para Pedidos já filtrado e abre drawer de detalhe.
+  const openOrdersAlert = page.getByRole("button", { name: /pedidos abertos/i });
+  await expect(openOrdersAlert).toBeVisible();
+  await openOrdersAlert.click();
+  await expect(page.getByRole("heading", { name: "Meus pedidos" })).toBeVisible();
+  await expect(page.getByRole("button", { name: /Pedidos abertos/ })).toBeVisible();
+  await page.locator("tbody tr").first().click();
+  await expect(page.getByRole("dialog", { name: /Detalhes do pedido/ })).toBeVisible();
+  await page.getByRole("dialog", { name: /Detalhes do pedido/ }).getByRole("button", { name: "Fechar" }).first().click();
+
+  // Catálogo MCP começa recolhido por grupo e expande sob demanda.
+  await page.getByRole("button", { name: /Ferramentas/ }).click();
+  const catalogGroup = page.getByRole("button", { name: /Catálogo e prateleira/ });
+  await expect(catalogGroup).toHaveAttribute("aria-expanded", "false");
+  await expect(page.getByText("list_categories")).toHaveCount(0);
+  await catalogGroup.click();
+  await expect(catalogGroup).toHaveAttribute("aria-expanded", "true");
+  await expect(page.getByText("list_categories")).toBeVisible();
+
+  // Mobile 390px sem overflow nas abas principais.
+  await page.setViewportSize({ width: 390, height: 844 });
+  for (const label of [/Prateleira/, /Pedidos/, /Ferramentas/]) {
+    await page.getByRole("button", { name: label }).click();
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    expect(overflow).toBeLessThanOrEqual(0);
+  }
+});

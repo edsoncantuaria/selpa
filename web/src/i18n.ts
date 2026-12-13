@@ -57,6 +57,19 @@ const pt = {
   yes: "Sim, pode", callOk: "ok", callError: "erro", infoMcp: "MCP é o protocolo aberto que liga assistentes às minhas ferramentas. A Selpa expõe a prateleira como ferramentas com escopo e confirmação.",
   infoConfirm: "Preparar não cria nada: o assistente recebe um código, me mostra o resumo e só confirma com o meu sim.",
   summaryProducts: "produtos na prateleira", summaryLow: "com estoque baixo", summaryOrders: "pedidos abertos", summaryCalls: "chamadas MCP",
+  close: "Fechar", moreActions: "Mais ações", edit: "Editar",
+  allCategories: "Todas as categorias", filterLowStock: "Estoque baixo", filterOpenOrders: "Pedidos abertos",
+  allStatuses: "Todos os estados", clearFilters: "Limpar filtros", noResults: "Nenhum item encontrado com este filtro.",
+  searchOrdersPlaceholder: "Buscar pedido por código, cliente ou item…",
+  viewDetails: "Ver detalhes", orderDetails: "Detalhes do pedido", items: "Itens",
+  emptyKeys: "Nenhuma chave MCP ainda. Gero a primeira para ligar o meu assistente.",
+  mcpGroupCatalog: "Catálogo e prateleira", mcpGroupOrders: "Pedidos e confirmação",
+  mcpGroupResources: "Recursos", mcpGroupPrompts: "Prompts",
+  mcpCatalogHint: "Expanda um grupo para ver as ferramentas, recursos e prompts expostos pelo servidor MCP.",
+  photoChoose: "Escolher a foto", photoChange: "Trocar a foto", photoRemove: "Remover",
+  productSaved: "Produto salvo na prateleira.", productRemoved: "Produto tirado da prateleira.",
+  categoryCreated: "Categoria criada.", orderCreated: "Pedido criado.", statusUpdated: "Estado atualizado.",
+  keyCreated: "Chave MCP gerada.", keyRevoked: "Chave revogada.",
 };
 
 export type Messages = typeof pt;
@@ -117,6 +130,19 @@ const en: Messages = {
   yes: "Yes, go ahead", callOk: "ok", callError: "error", infoMcp: "MCP is the open protocol that connects assistants to my tools. Selpa exposes the shelf as scoped tools with confirmation.",
   infoConfirm: "Preparing creates nothing: the assistant gets a code, shows me the summary and only confirms with my yes.",
   summaryProducts: "products on the shelf", summaryLow: "running low", summaryOrders: "open orders", summaryCalls: "MCP calls",
+  close: "Close", moreActions: "More actions", edit: "Edit",
+  allCategories: "All categories", filterLowStock: "Low stock", filterOpenOrders: "Open orders",
+  allStatuses: "All statuses", clearFilters: "Clear filters", noResults: "No items match this filter.",
+  searchOrdersPlaceholder: "Search order by code, customer or item…",
+  viewDetails: "View details", orderDetails: "Order details", items: "Items",
+  emptyKeys: "No MCP keys yet. I create the first one to connect my assistant.",
+  mcpGroupCatalog: "Catalog & shelf", mcpGroupOrders: "Orders & confirmation",
+  mcpGroupResources: "Resources", mcpGroupPrompts: "Prompts",
+  mcpCatalogHint: "Expand a group to inspect the tools, resources and prompts exposed by the MCP server.",
+  photoChoose: "Choose photo", photoChange: "Change photo", photoRemove: "Remove",
+  productSaved: "Product saved on the shelf.", productRemoved: "Product taken off the shelf.",
+  categoryCreated: "Category created.", orderCreated: "Order created.", statusUpdated: "Status updated.",
+  keyCreated: "MCP key created.", keyRevoked: "Key revoked.",
 };
 
 const es: Messages = {
@@ -175,6 +201,19 @@ const es: Messages = {
   yes: "Sí, dale", callOk: "ok", callError: "error", infoMcp: "MCP es el protocolo abierto que conecta asistentes con mis herramientas. Selpa expone el estante como herramientas con alcance y confirmación.",
   infoConfirm: "Preparar no crea nada: el asistente recibe un código, me muestra el resumen y solo confirma con mi sí.",
   summaryProducts: "productos en el estante", summaryLow: "con stock bajo", summaryOrders: "pedidos abiertos", summaryCalls: "llamadas MCP",
+  close: "Cerrar", moreActions: "Más acciones", edit: "Editar",
+  allCategories: "Todas las categorías", filterLowStock: "Stock bajo", filterOpenOrders: "Pedidos abiertos",
+  allStatuses: "Todos los estados", clearFilters: "Limpiar filtros", noResults: "Ningún ítem coincide con este filtro.",
+  searchOrdersPlaceholder: "Buscar pedido por código, cliente o ítem…",
+  viewDetails: "Ver detalles", orderDetails: "Detalles del pedido", items: "Ítems",
+  emptyKeys: "Ninguna clave MCP aún. Genero la primera para conectar mi asistente.",
+  mcpGroupCatalog: "Catálogo y estante", mcpGroupOrders: "Pedidos y confirmación",
+  mcpGroupResources: "Recursos", mcpGroupPrompts: "Prompts",
+  mcpCatalogHint: "Expande un grupo para ver las herramientas, recursos y prompts expuestos por el servidor MCP.",
+  photoChoose: "Elegir foto", photoChange: "Cambiar foto", photoRemove: "Quitar",
+  productSaved: "Producto guardado en el estante.", productRemoved: "Producto quitado del estante.",
+  categoryCreated: "Categoría creada.", orderCreated: "Pedido creado.", statusUpdated: "Estado actualizado.",
+  keyCreated: "Clave MCP generada.", keyRevoked: "Clave revocada.",
 };
 
 export const messages: Record<Locale, Messages> = { pt, en, es };

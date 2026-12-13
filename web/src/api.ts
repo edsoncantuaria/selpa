@@ -15,6 +15,8 @@ export interface Order {
 export interface McpKeyInfo { id: string; name: string; scopes: string; revokedAt: string | null; lastUsedAt: string | null; createdAt: string }
 export interface AuditRow { id: string; tool: string; ok: number; detail: string; durationMs: number; createdAt: string; keyName: string | null }
 export interface Payment { id: string; orderId: string; provider: string; amountCents: number; installments: number; status: string; checkoutUrl: string; pixCode: string; createdAt: string }
+export interface ToastAction { label: string; onClick: () => void }
+export type NotifyFn = (msg: string, action?: ToastAction) => void;
 
 export async function api<T>(path: string, options: RequestInit = {}): Promise<T> {
   const res = await fetch(path, {
