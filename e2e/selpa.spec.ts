@@ -20,6 +20,42 @@ test("landing sem overflow e sem erro de console em 1440 e 390", async ({ page }
   expect(errors).toEqual([]);
 });
 
+test("landing: demonstração do trilho MCP com confirmação e idempotência", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+  await page.getByRole("button", { name: "search_products" }).click();
+  await expect(page.locator(".etiqueta-produto.acesa")).toBeVisible();
+  await page.getByRole("button", { name: "get_product" }).click();
+  await expect(page.locator(".demo-leitura")).toContainText("Café em grãos 500 g");
+
+  await page.getByRole("button", { name: "prepare_order" }).click();
+  await expect(page.locator(".demo-pedido")).toBeVisible();
+  await expect(page.locator(".demo-token")).toContainText("cfm-demo-");
+
+  await page.getByRole("button", { name: "confirm_order" }).click();
+  const confirmar = page.getByRole("button", { name: /Confirmar pedido/ });
+  await expect(confirmar).toBeVisible();
+  await confirmar.click();
+  await expect(page.locator(".selo-assentado")).toBeVisible();
+  await expect(page.locator(".demo-confirmado")).toContainText("PD-1042");
+
+  // Repetir a confirmação não duplica: o mesmo pedido, um único selo.
+  await page.getByRole("button", { name: "confirm_order" }).click();
+  await expect(page.locator(".demo-nota")).toContainText("não duplica");
+  await expect(page.getByText("PD-1042")).toHaveCount(1);
+  await page.getByRole("button", { name: "get_order" }).click();
+  await expect(page.locator(".demo-pedido")).toContainText("PD-1042");
+
+  // Mobile 390: faixa do trilho e confirmação logo após a prateleira, sem overflow.
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.getByRole("button", { name: "prepare_order" }).click();
+  await expect(page.getByRole("button", { name: /Confirmar pedido/ })).toBeVisible();
+  await page.getByRole("button", { name: /Confirmar pedido/ }).click();
+  await expect(page.locator(".selo-assentado")).toBeVisible();
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  expect(overflow).toBeLessThanOrEqual(0);
+});
+
 test("fluxo completo: prateleira, chave MCP, pedido pelo assistente e cobrança Pix", async ({ page }) => {
   const seeded = await seedDemo(BASE) as { cookie: string; mcpToken: string };
   const [name, value] = seeded.cookie.split("=");
