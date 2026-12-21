@@ -1,1 +1,72 @@
-{"nome":"Selpa","slug":"selpa","descricao":"Catálogo e pedidos de loja com servidor MCP oficial: assistentes consultam estoque e preço e criam pedidos com confirmação e idempotência, com painel web completo.","paleta":["#07384A campo-azul-lagoa","#04222E campo-profundo","#0B6E8C acao-ciano","#57C8E8 ciano-etiqueta","#E8EDEE app-fundo","#F8FAFA superficie","#12262E tinta","#48626E tinta-secundaria","#14665A ok-lagoa","#8F5C00 aviso-ocre-lagoa","#A33B2E erro-ferrugem-lagoa"],"fontes":["Outfit"],"forma":"prateleira com etiquetas de preço de canto cortado e trilho de ferramentas MCP penduradas, raio 6-8 sem pílula","navegacao":"trilho de ferramentas à esquerda que vira barra inferior no celular, tela principal é a prateleira do catálogo","anti_padrao":["hero em 2 colunas","grade de cards iguais","sidebar padrão","pastel dominante","trio clonado"],"campo":"azul-lagoa profundo matiz 200 na landing e no trilho, app neutro denso com ciano contido","layout":"Forma: prateleira com etiquetas de canto cortado e trilho de ferramentas MCP, raio 6-8; Navegação: trilho de ferramentas que vira barra inferior no celular, tela principal é a prateleira; Anti-padrão: hero em 2 colunas, grade de cards iguais, sidebar padrão, pastel dominante, trio clonado; Campo: azul-lagoa profundo matiz 200 na landing e app neutro denso com ciano contido em ação, foco e etiqueta; catálogo e pedidos de loja com servidor MCP oficial (tools, resources e prompts) em Vue 3 + Hono + node:sqlite, foto de produto, loja e logo no cadastro; demonstração interativa do trilho MCP na landing (buscar acende o produto, preparar monta o pedido ao lado, confirmar exige clique e mostra idempotência; pedido vazio desenhado como etiqueta em branco); animação-assinatura: a etiqueta assenta na prateleira ao entrar e o produto desliza para o pedido, reduced-motion troca direto"}
+{
+  "nome": "Selpa",
+  "slug": "selpa",
+  "descricao": "Catálogo e pedidos de loja com servidor MCP oficial: assistentes consultam estoque e preço e criam pedidos com confirmação e idempotência, com painel web completo, cobrança parcial por Pix, Mercado Pago ou Stripe, recibos e envio por e-mail.",
+  "renovacao": "Renovação de identidade (substitui azul-lagoa/ciano, Outfit, prateleira de etiquetas e trilho MCP da versão anterior): folha de pedido de balcão em papel pedra com musgo escuro contido, Red Hat Display/Text/Mono, barra superior clara em duas faixas com subnavegação contextual, busca global e barra inferior no celular.",
+  "nomeAvaliacao": {
+    "veredito": "aprovado e mantido",
+    "justificativa": "Cunhado curto, pronúncia direta em pt-BR/EN/ES (SÉL-pa), nenhum vizinho do portfólio começa por Sel-, sem homônimo de software relevante (SELPAS/Simpli é gestão de ativos coreana sem uso no Brasil; selpa.com.tr é varejo industrial turco).",
+    "dominios": "selpa.com.br RDAP 404 (aparentemente livre, não registrado); selpa.com RDAP 200 (terceiro)",
+    "inpi": "não verificado"
+  },
+  "paleta": [
+    "#EFEDE6 papel-pedra",
+    "#F9F7F2 folha-superficie",
+    "#F5F2EB faixa-superior",
+    "#1F2321 tinta-grafite",
+    "#5A5F57 tinta-secundaria",
+    "#3F4F2C musgo-acao",
+    "#2F3C20 musgo-escuro",
+    "#E4E7DA musgo-claro",
+    "#2E6B45 ok-pago",
+    "#8A5A12 aviso-parcial",
+    "#8F3B2F terracota-erro"
+  ],
+  "fontes": [
+    "Red Hat Display Variable (@fontsource-variable/red-hat-display, display, peso máx 600)",
+    "Red Hat Text Variable (@fontsource-variable/red-hat-text, interface)",
+    "Red Hat Mono (@fontsource/red-hat-mono, SKU, códigos e valores tabulares)"
+  ],
+  "forma": "canhoto de pedido de balcão: folha reta com linhas pautadas finas, coluna de valores em mono alinhada à direita, canhoto de confirmação retangular com código e marcador lateral quadrado de 4px por estado; raio 4-6 sem pílula, sem picote, carimbo, serrilha ou sombra decorativa",
+  "navegacao": "barra superior clara em duas faixas (marca + grupos Catálogo/Pedidos/Assistentes/Loja + busca global com atalho + CTA primário contextual + menu do usuário; segunda faixa com subnavegação contextual em abas de texto por área, sem numeração nem contador) e barra inferior fixa de 4 destinos no celular",
+  "anti_padrao": [
+    "hero em 2 colunas",
+    "grade de cards iguais",
+    "sidebar lateral fixa ou colapsável",
+    "fundo escuro saturado dominante",
+    "etiqueta de preço ou trilho pendurado",
+    "carimbo, picote ou serrilha",
+    "contador ou numeração em navegação, abas ou filtros",
+    "fonte display pesada ou cartoon",
+    "azul índigo/ciano/petróleo/bordô/cobalto como marca",
+    "ilustração inventada no hero"
+  ],
+  "campo": "papel pedra quente #EFEDE6 no trabalho e na landing, folha #F9F7F2, faixa superior clara #F5F2EB, tinta grafite #1F2321, musgo escuro #3F4F2C contido em ação/foco/linha ativa; verde só pago/estoque, âmbar parcial/baixo, terracota erro/cancelado; sem azul dominante",
+  "layout": "Forma: canhoto de pedido de balcão em folha reta pautada com valores tabulares à direita e marcador lateral quadrado de 4px, raio 4-6 sem pílula nem picote/carimbo; Navegação: barra superior clara em duas faixas (grupos + busca global + CTA contextual + menu do usuário; subnavegação contextual em abas de texto por área, sem numeração/contador) e barra inferior de 4 destinos no celular, sem sidebar; Anti-padrão: hero em 2 colunas, grade de cards iguais, sidebar lateral, fundo escuro saturado dominante, etiqueta/trilho pendurado, carimbo/picote/serrilha, contador em navegação/abas/filtros, display pesada/cartoon, azul dominante, ilustração inventada; landing editorial assimétrica em papel pedra com uma única prova de interface real como protagonista (catálogo em linhas → canhoto do pedido → confirmação com código e repetição idempotente), app em folha densa com linhas/tabela e gaveta sob demanda; animação-assinatura: menu/dropdown ciente da origem (escala 0.97 + opacidade, 250/150ms) e revelação de painel (translateY + opacidade + desfoque 2px, 400/350ms), adaptados de transitions.dev, com reduced-motion trocando direto.",
+  "fingerprint": {
+    "layout": "Landing editorial assimétrica em papel pedra: manchete display alinhada à esquerda em largura total e uma única prova de interface real como protagonista (folha de pedido com catálogo em linhas → canhoto montado → confirmação com código e repetição idempotente), sem foto competindo e sem grade de cards; app em duas faixas superiores claras e área de trabalho em folha densa com linhas/tabela, cadastro/edição em gaveta lateral e detalhe de pedido em gaveta sob demanda; celular em coluna única com barra inferior.",
+    "tipografia": "Red Hat Display Variable (títulos e valores grandes, peso máx 600), Red Hat Text Variable (interface) e Red Hat Mono (SKU, códigos e totais tabulares), embutidas via @fontsource sem CDN.",
+    "cor": "Papel pedra quente #EFEDE6 no trabalho e na landing, folha #F9F7F2, faixa superior #F5F2EB, tinta grafite #1F2321/#5A5F57, musgo escuro #3F4F2C contido em ação primária/foco/linha ativa (AA sobre claro), musgo claro #E4E7DA em seleção; verde #2E6B45 pago/estoque, âmbar #8A5A12 parcial/baixo, terracota #8F3B2F erro/cancelado; nenhum azul dominante.",
+    "forma": "Canhoto de pedido de balcão: folha reta com linhas pautadas finas, coluna de valores em mono alinhada à direita, canhoto de confirmação retangular com código e marcador lateral quadrado de 4px por estado; raio 4-6 sem pílula, sem picote, carimbo, serrilha ou sombra decorativa; ícone próprio = selo quadrado musgo-escuro com folha de livro/lista em traço claro.",
+    "navegacao": "Barra superior clara em duas faixas: faixa 1 com marca + grupos Catálogo · Pedidos · Assistentes · Loja, busca global (atalho / ou Ctrl+K) em sobreposição, CTA primário contextual (Adicionar produto / Novo pedido / Gerar chave / Salvar loja) e menu do usuário com monograma, loja e sair; faixa 2 com subnavegação contextual em abas de texto por área (sem numeração ou contador); barra inferior fixa de 4 destinos no celular; nenhuma sidebar lateral.",
+    "movimento": "Menu e dropdown cientes da origem (escala 0.97 + opacidade, abertura 250ms/fechamento 150ms, cubic-bezier(0.22,1,0.36,1) — adaptado de transitions.dev 05-menu-dropdown) no menu do usuário, seletores, menus de linha e bandeiras; revelação de painel (translateY + opacidade + desfoque 2px, 400ms/350ms, mesma curva — transitions.dev 07-panel-reveal) no canhoto/preparo do pedido na landing, modais e conteúdo de gavetas; prova da landing avança busca → leitura → preparo → confirmação por clique → repetição idempotente; tudo transform/opacity, prefers-reduced-motion troca direto."
+  },
+  "referenciaNova": "Índice de recursos do Polaris (Shopify Admin, consultado 21/12/2026): uma ação primária contextual no topo, busca e filtros em uma linha, recursos em linhas densas com estado em selo ícone+rótulo, criação/edição em superfície secundária (gaveta/modal) e vazio que ensina apontando para a ação primária. Traduzido para a folha de pedido de balcão da Selpa.",
+  "comparacaoVizinhos": {
+    "Vunara": "6/6 diferem: layout (folha de pedido vs agenda+prontuário), tipografia (Red Hat vs Radio Canada Big), cor (papel pedra+musgo vs cinza-lavanda+índigo), forma (linhas/canhoto vs fichas de exame), navegação (topbar 2 faixas vs sidebar índigo), movimento (menu origem+painel vs bloco assenta).",
+    "Ralbis": "6/6 diferem: layout (prova canhoto vs grade de quadras/foto), tipografia (Red Hat vs Mona+Azeret), cor (papel pedra+musgo vs cinza-esverdeado+lima), forma (linhas/canhoto vs grade de células), navegação (topbar clara 2 faixas+busca+subnav vs faixa fina verde-escura sem subnav), movimento (menu origem+painel vs célula acende).",
+    "Talvo": "6/6 diferem: layout, tipografia (Red Hat vs Archivo Narrow), cor (papel pedra+musgo vs aço-azul), forma (canhoto vs tabela de grupos/régua), navegação (topbar 2 faixas+busca+menu usuário vs palavras no topo), movimento (menu origem+painel vs régua assenta).",
+    "Verla": "6/6 diferem: layout (prova canhoto vs três zonas de leitura), tipografia (Red Hat vs Lora+Mulish), cor (papel pedra+musgo vs papel frio+índigo), forma (canhoto vs rio de artigos), navegação (topbar+subnav vs sidebar índigo colapsável), movimento (menu origem+painel vs coluna colapsa).",
+    "Vontra": "6/6 diferem: layout (prova canhoto vs mesa de liquidação), tipografia (Red Hat vs Source Serif 4+Public Sans), cor (papel pedra+musgo vs extrato frio+vermelho-liquidação), forma (canhoto vs linhas de extrato/selo), navegação (topbar 2 faixas vs sidebar clara colapsável), movimento (menu origem+painel vs linha assenta/chevron).",
+    "Bivon": "6/6 diferem: layout, tipografia (Red Hat vs Chivo), cor (papel pedra+musgo vs chartreuse+oliva escuro), forma (canhoto vs quina vincada), navegação (topbar clara 2 faixas sem contadores vs topbar escura com abas e contadores), movimento (menu origem+painel vs moldura de foco).",
+    "Zelo": "5/6 diferem: layout (folha de pedido vs rio de vencimentos), tipografia (Red Hat vs IBM Plex), forma (canhoto retangular sem picote vs carnê pautado com picote/rio/recibo), navegação (topbar 2 faixas+busca+subnav vs navegação superior simples), movimento (menu origem+painel vs nível do rio sobe); cor também difere em matiz/uso (musgo contido vs verde-correnteza estrutural), não contabilizada.",
+    "Iltro": "6/6 diferem: layout, tipografia (Red Hat vs Epilogue+Roboto Mono), cor (papel pedra+musgo vs gelo+navy+cobalto), forma (canhoto vs linhas de extrato/QR emoldurado), navegação (topbar+subnav vs faixa navy+inspetor colapsável), movimento (menu origem+painel vs linha desliza).",
+    "Pevra": "6/6 diferem: layout, tipografia (Red Hat vs Saira+Karla), cor (papel pedra+musgo vs concreto+amarelo-obra), forma (canhoto vs barras de período), navegação (topbar clara 2 faixas vs sidebar grafite colapsável), movimento (menu origem+painel vs barra assenta).",
+    "Dreviro": "6/6 diferem: layout, tipografia (Red Hat vs Encode+Inconsolata), cor (papel pedra+musgo vs cinza técnico+azul-sinal), forma (canhoto vs bancada/matriz), navegação (topbar+subnav vs sidebar tinta colapsável+inspetor), movimento (menu origem+painel vs linhas assentam).",
+    "Exvia": "6/6 diferem: layout, tipografia (Red Hat vs Schibsted+Fragment), cor (papel pedra+musgo vs cinza-azulado+ciano-aço), forma (canhoto vs bandeja/confiança), navegação (topbar+subnav vs sidebar clara colapsável), movimento (menu origem+painel vs varredura).",
+    "Nubima": "6/6 diferem: layout, tipografia (Red Hat vs Noto), cor (papel pedra+musgo vs cinza-azulado+latão), forma (canhoto vs folha com filete/marcos), navegação (topbar+subnav vs sidebar escura colapsável), movimento (menu origem+painel vs marco assenta).",
+    "Zelink": "5/6 diferem: layout (folha de pedido vs mapa em tela cheia), tipografia (Red Hat vs Mulish), forma (canhoto vs mapa/fibra/nós), navegação (topbar clara 2 faixas vs faixa de cobertura no pé), movimento (menu origem+painel vs fibra pulsa); cor difere em campo (papel pedra vs verde-petróleo), não contabilizada por ambos usarem verde.",
+    "Bancada": "5/6 diferem: layout (prova canhoto vs foto de placa+etapas), tipografia (Red Hat vs Titillium), cor (papel pedra+musgo vs cinza frio+cobalto), forma (canhoto vs colunas de etapa/selos), movimento (menu origem+painel vs etapas acendem); navegação difere em anatomia (duas faixas com subnav+busca+menu usuário vs faixa única destinos+CTA), contada como diferença parcial não somada."
+  },
+  "icone": "Selo quadrado musgo-escuro #2F3C20 com folha de pedido/lista em traço claro (#F9F7F2) e marcador quadrado musgo-claro #E4E7DA; base lucide (NotebookTabs) com tratamento próprio, usado em favicon, landing, login, sistema, README e og."
+}
