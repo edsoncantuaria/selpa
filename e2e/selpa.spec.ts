@@ -1,203 +1,182 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
-import { seedDemo } from "../scripts/seed-demo.mjs";
 
 const BASE = "http://127.0.0.1:4179";
 
-test("landing sem overflow e sem erro de console em 1440 e 390", async ({ page }) => {
-  const errors: string[] = [];
-  page.on("console", (msg) => { if (msg.type() === "error") errors.push(msg.text()); });
+const overflow = (page: Page): Promise<number> =>
+  page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+const area = (page: Page, name: string) =>
+  page.getByRole("navigation", { name: "Selpa" }).locator("button:visible", { hasText: name });
+const sub = (page: Page, name: string) => page.locator(".subnav").getByRole("button", { name, exact: true });
+const cta = (page: Page, name: string) => page.locator(".cta-contexto").getByRole("button", { name });
+
+async function watchNative(page: Page, errors: string[]): Promise<void> {
+  page.on("dialog", (dialog) => { errors.push(`diálogo nativo: ${dialog.message()}`); void dialog.dismiss(); });
   page.on("pageerror", (err) => errors.push(String(err)));
-  for (const width of [1440, 1366, 768, 390]) {
+}
+
+test("landing: três idiomas, fluxo com confirmação e sem overflow", async ({ page }) => {
+  const errors: string[] = [];
+  await watchNative(page, errors);
+  page.on("console", (msg) => { if (msg.type() === "error") errors.push(msg.text()); });
+  await page.goto("/");
+  for (const width of [1440, 768, 390]) {
     await page.setViewportSize({ width, height: 900 });
-    await page.goto("/");
-    await expect(page.getByRole("heading", { name: /Loja na prateleira/i })).toBeVisible();
-    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-    expect(overflow).toBeLessThanOrEqual(0);
+    await expect(page.getByRole("heading", { level: 1 })).toContainText("confirms before closing");
+    expect(await overflow(page)).toBeLessThanOrEqual(0);
   }
+  const confirm = page.getByRole("button", { name: /Confirm order/ });
+  await expect(confirm).toBeDisabled();
+  await page.getByRole("button", { name: /Prepare order/ }).click();
+  await expect(page.locator(".proof-slip")).toContainText("Awaiting confirmation");
+  await confirm.click();
+  await expect(page.locator(".proof-slip")).toContainText("Order created");
+  await page.getByRole("button", { name: /Repeat confirmation/ }).click();
+  await expect(page.locator(".proof-slip")).toContainText("Already created");
+
+  await page.getByRole("button", { name: /Language/ }).click();
+  await page.getByRole("option", { name: "Español (España)" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("confirma antes de cerrar");
+  await page.getByRole("button", { name: /Language/ }).click();
+  await page.getByRole("option", { name: "Português (Brasil)" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("confirma antes de fechar");
   expect(errors).toEqual([]);
 });
 
-test("landing: demonstração do trilho MCP com confirmação e idempotência", async ({ page }) => {
+test("jornada completa: conta, produto, assistente, cobrança, recibo e cancelamento", async ({ page }) => {
+  const errors: string[] = [];
+  await watchNative(page, errors);
   await page.setViewportSize({ width: 1440, height: 900 });
+  await page.addInitScript(() => localStorage.setItem("selpa-locale", "pt"));
   await page.goto("/");
-  await page.getByRole("button", { name: "search_products" }).click();
-  await expect(page.locator(".etiqueta-produto.acesa")).toBeVisible();
-  await page.getByRole("button", { name: "get_product" }).click();
-  await expect(page.locator(".demo-leitura")).toContainText("Café em grãos 500 g");
 
-  await page.getByRole("button", { name: "prepare_order" }).click();
-  await expect(page.locator(".demo-pedido")).toBeVisible();
-  await expect(page.locator(".demo-token")).toContainText("cfm-demo-");
+  // Cadastro com erro explicado pelo próprio produto, sem balão do navegador.
+  await page.getByRole("button", { name: "Criar loja" }).first().click();
+  await page.getByRole("button", { name: "Criar conta" }).click();
+  await expect(page.getByRole("alert")).toContainText("Informe o nome.");
+  await page.getByLabel("Nome", { exact: true }).fill("Rosa Lima");
+  await page.getByLabel("Nome da loja").fill("Empório Rosa");
+  await page.getByLabel("E-mail").fill("rosa@emporio.example");
+  await page.getByLabel("Senha").fill("balcao-seguro-1");
+  await page.getByRole("button", { name: "Criar conta" }).click();
+  await expect(page.getByRole("heading", { name: "Catálogo" })).toBeVisible();
+  await expect(page.getByText("Nenhum produto ainda")).toBeVisible();
 
-  await page.getByRole("button", { name: "confirm_order" }).click();
-  const confirmar = page.getByRole("button", { name: /Confirmar pedido/ });
-  await expect(confirmar).toBeVisible();
-  await confirmar.click();
-  await expect(page.locator(".selo-assentado")).toBeVisible();
-  await expect(page.locator(".demo-confirmado")).toContainText("PD-1042");
+  // Produto com foto.
+  await cta(page, "Adicionar produto").click();
+  const drawer = page.getByRole("dialog", { name: "Adicionar produto" });
+  await drawer.locator('input[type="file"]').setInputFiles("web/src/assets/produtos/mel.jpg");
+  await expect(drawer.getByRole("img")).toBeVisible();
+  await drawer.getByLabel("Nome do produto").fill("Mel da serra");
+  await drawer.getByLabel("SKU").fill("MEL-01");
+  await drawer.getByLabel(/Preço/).fill("38,90");
+  await drawer.getByRole("textbox", { name: "Estoque" }).fill("5");
+  await drawer.getByRole("button", { name: "Salvar" }).click();
+  await expect(page.getByText("Produto salvo.")).toBeVisible();
+  await expect(page.locator(".resource-row")).toContainText("5 em estoque");
 
-  // Repetir a confirmação não duplica: o mesmo pedido, um único selo.
-  await page.getByRole("button", { name: "confirm_order" }).click();
-  await expect(page.locator(".demo-nota")).toContainText("não duplica");
-  await expect(page.getByText("PD-1042")).toHaveCount(1);
-  await page.getByRole("button", { name: "get_order" }).click();
-  await expect(page.locator(".demo-pedido")).toContainText("PD-1042");
+  // Chave MCP criada no painel.
+  await area(page, "Assistentes").click();
+  await cta(page, "Gerar chave").click();
+  const keyModal = page.getByRole("dialog", { name: "Gerar chave" });
+  await keyModal.getByLabel(/Nome da chave/).fill("balcão");
+  await keyModal.getByRole("checkbox", { name: /orders:write/ }).click();
+  await keyModal.getByRole("button", { name: "Gerar chave" }).click();
+  const mcpToken = (await page.locator(".chave-nova code").innerText()).trim();
 
-  // Mobile 390: faixa do trilho e confirmação logo após a prateleira, sem overflow.
-  await page.setViewportSize({ width: 390, height: 844 });
-  await page.getByRole("button", { name: "prepare_order" }).click();
-  await expect(page.getByRole("button", { name: /Confirmar pedido/ })).toBeVisible();
-  await page.getByRole("button", { name: /Confirmar pedido/ }).click();
-  await expect(page.locator(".selo-assentado")).toBeVisible();
-  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-  expect(overflow).toBeLessThanOrEqual(0);
-});
-
-test("fluxo completo: prateleira, chave MCP, pedido pelo assistente e cobrança Pix", async ({ page }) => {
-  const seeded = await seedDemo(BASE) as { cookie: string; mcpToken: string };
-  const [name, value] = seeded.cookie.split("=");
-  await page.addInitScript(() => localStorage.setItem("selpa-session", "1"));
-  await page.context().addCookies([{ name: name ?? "", value: value ?? "", url: BASE }]);
-  await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto("/");
-  await expect(page.getByRole("heading", { name: "Prateleira" })).toBeVisible();
-  await expect(page.getByText("Café em grãos 500 g")).toBeVisible();
-
-  // Cliente MCP real por HTTP: prepara, confirma e o pedido aparece no painel.
+  // Cliente MCP real por HTTP: consulta, prepara e confirma.
   const client = new Client({ name: "e2e-selpa", version: "1.0.0" });
   await client.connect(new StreamableHTTPClientTransport(new URL(`${BASE}/mcp`), {
-    requestInit: { headers: { Authorization: `Bearer ${seeded.mcpToken}` } },
+    requestInit: { headers: { Authorization: `Bearer ${mcpToken}` } },
   }));
-  const prepared = await client.callTool({
-    name: "prepare_order",
-    arguments: { customer_name: "Rui Almeida", items: [{ product: "MEL-300", qty: 1 }] },
-  });
-  const tokenMatch = /cfm_[\w-]+/.exec(JSON.stringify(prepared.content));
-  expect(tokenMatch?.[0]).toBeTruthy();
-  const confirmed = await client.callTool({
-    name: "confirm_order",
-    arguments: { confirmation_token: tokenMatch?.[0], idempotency_key: "e2e-rui-1" },
-  });
+  const prepared = await client.callTool({ name: "prepare_order", arguments: { customer_name: "Rui Almeida", items: [{ product: "MEL-01", qty: 2 }] } });
+  const confirmationToken = /cfm_[\w-]+/.exec(JSON.stringify(prepared.content))?.[0];
+  expect(confirmationToken).toBeTruthy();
+  const confirmed = await client.callTool({ name: "confirm_order", arguments: { confirmation_token: confirmationToken, idempotency_key: "e2e-rui-1" } });
   expect(JSON.stringify(confirmed.content)).toContain("criado");
   await client.close();
 
-  // Cliente MCP real por stdio contra o mesmo banco.
-  const stdioClient = new Client({ name: "e2e-stdio", version: "1.0.0" });
-  await stdioClient.connect(new StdioClientTransport({
-    command: "node",
-    args: ["dist/mcp-stdio.js"],
-    env: { ...process.env, SELPA_DB: "/tmp/selpa-e2e.db", SELPA_MCP_TOKEN: seeded.mcpToken },
+  // E por stdio, contra o mesmo banco.
+  const stdio = new Client({ name: "e2e-stdio", version: "1.0.0" });
+  await stdio.connect(new StdioClientTransport({
+    command: "node", args: ["dist/mcp-stdio.js"],
+    env: { ...(process.env as Record<string, string>), SELPA_DB: "/tmp/selpa-e2e.db", SELPA_MCP_TOKEN: mcpToken },
   }));
-  const found = await stdioClient.callTool({ name: "search_products", arguments: { query: "mel" } });
-  expect(JSON.stringify(found.content)).toContain("MEL-300");
-  await stdioClient.close();
+  expect(JSON.stringify((await stdio.callTool({ name: "search_products", arguments: { query: "mel" } })).content)).toContain("MEL-01");
+  await stdio.close();
 
-  await page.getByRole("button", { name: /Pedidos/ }).click();
-  await expect(page.getByText("Rui Almeida")).toBeVisible();
-  await expect(page.getByText("assistente (MCP)")).toBeVisible();
+  // Pedido no painel, cobrança parcial e confirmação do Pix.
+  await area(page, "Pedidos").click();
+  await expect(page.locator("tbody tr")).toContainText("Rui Almeida");
+  await expect(page.locator("tbody tr")).toContainText("assistente (MCP)");
+  await page.getByRole("button", { name: "Cobrar" }).click();
+  const charge = page.getByRole("dialog", { name: /Cobrar/ });
+  await charge.getByLabel("Valor").fill("10,00");
+  await charge.getByRole("button", { name: "Gerar cobrança" }).click();
+  await expect(charge.getByText(/br\.gov\.bcb\.pix/)).toBeVisible();
+  await charge.getByRole("button", { name: "Fechar" }).last().click();
 
-  // Cobrança Pix parcial pelo painel.
-  await page.getByRole("button", { name: "Cobrar" }).first().click();
-  await page.getByLabel(/Valor/).fill("10,00");
-  await page.getByRole("button", { name: "Gerar a cobrança" }).click();
-  await expect(page.getByText(/br\.gov\.bcb\.pix/)).toBeVisible();
+  await page.locator("tbody tr").click();
+  const detail = page.getByRole("dialog", { name: /Detalhes do pedido/ });
+  await detail.getByRole("button", { name: "Confirmar recebimento" }).click();
+  await page.getByRole("dialog", { name: "Confirmar recebimento Pix" }).getByRole("button", { name: "Confirmar recebimento" }).click();
+  await expect(detail.locator(".selo", { hasText: "pago" })).toBeVisible();
+  await expect(detail).toContainText(/R\$\s10,00 \/ R\$\s67,80/);
 
-  await page.getByRole("button", { name: "Cancelar" }).click();
+  // Recibo por cima da gaveta; sem SMTP a falha é visível.
+  await detail.getByRole("button", { name: "Recibo" }).click();
+  const receipt = page.getByRole("dialog", { name: "Recibo do pedido" });
+  await expect(receipt.locator(".recibo-folha")).toContainText("Mel da serra");
+  await receipt.getByRole("button", { name: /Enviar por e-mail/ }).click();
+  await expect(receipt.getByRole("alert")).toContainText("SMTP_HOST");
+  await page.keyboard.press("Escape");
+  await expect(receipt).toHaveCount(0);
+  await expect(detail).toBeVisible();
 
-  // Trilho de ferramentas com auditoria das chamadas.
-  await page.getByRole("button", { name: /Ferramentas/ }).click();
-  await expect(page.getByRole("heading", { name: "Trilho de ferramentas" })).toBeVisible();
-  await expect(page.getByText("confirm_order").first()).toBeVisible();
+  // Cancelar pede confirmação e preserva o valor pago.
+  await detail.getByRole("button", { name: "Estado" }).click();
+  await detail.getByRole("option", { name: "cancelado" }).click();
+  await page.getByRole("dialog", { name: /Cancelar pedido/ }).getByRole("button", { name: "Cancelar pedido" }).click();
+  await expect(page.getByText("Estado atualizado.")).toBeVisible();
+  await expect(detail).toContainText(/R\$\s10,00/);
+  await detail.getByRole("button", { name: "Fechar" }).first().click();
 
-  // Mobile: barra inferior e sem overflow.
+  // Persistência após recarregar, estoque devolvido e auditoria.
+  await page.reload();
+  await expect(page.locator(".resource-row")).toContainText("5 em estoque");
+  await area(page, "Assistentes").click();
+  await sub(page, "Chamadas").click();
+  await expect(page.getByRole("cell", { name: /confirm_order/ })).toBeVisible();
+
+  // Ajustes: integrações lidas do ambiente e perfil salvo pelo CTA.
+  await area(page, "Ajustes").click();
+  await cta(page, "Salvar loja").click();
+  await expect(page.getByText("Loja salva.")).toBeVisible();
+  await sub(page, "Integrações").click();
+  await expect(page.locator(".integracao", { hasText: "Pix" }).first()).toContainText("Configurado");
+  await expect(page.locator(".integracao", { hasText: "SMTP" })).toContainText("Não configurado");
+
+  // Busca global por atalho.
+  await page.keyboard.press("Control+k");
+  await page.getByRole("dialog", { name: "Busca global" }).getByRole("textbox").fill("mel");
+  await page.getByRole("button", { name: /Mel da serra/ }).click();
+  await expect(page.getByRole("heading", { name: "Catálogo" })).toBeVisible();
+
+  // Celular: quatro áreas sem overflow e erro da API no idioma escolhido.
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.getByRole("button", { name: /Prateleira/ }).click();
-  await expect(page.getByRole("heading", { name: "Prateleira" })).toBeVisible();
-  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-  expect(overflow).toBeLessThanOrEqual(0);
-});
-
-test("clean UX: drawer de produto, menu secundário, KPI filtrável e acordeão MCP", async ({ page }) => {
-  const loginRes = await fetch(`${BASE}/api/auth/login`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ email: "lia@lojadala.example", password: "demonstracao-1" }),
-  });
-  expect(loginRes.ok).toBe(true);
-  const rawCookie = (loginRes.headers.get("set-cookie") ?? "").split(";")[0] ?? "";
-  const [name, value] = rawCookie.split("=");
-  await page.addInitScript(() => localStorage.setItem("selpa-session", "1"));
-  await page.context().addCookies([{ name: name ?? "", value: value ?? "", url: BASE }]);
-  await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto("/");
-  await expect(page.getByRole("heading", { name: "Prateleira" })).toBeVisible();
-
-  // Alerta KPI clicável de estoque baixo filtra a lista e exibe chip removível.
-  const lowStockAlert = page.getByRole("button", { name: /com estoque baixo/i });
-  await expect(lowStockAlert).toBeVisible();
-  await lowStockAlert.click();
-  await expect(lowStockAlert).toHaveAttribute("aria-pressed", "true");
-  await expect(page.getByText("Caderno pautado A5")).toBeVisible();
-  await expect(page.getByText("Café em grãos 500 g")).toHaveCount(0);
-  await page.getByRole("button", { name: /Estoque baixo/ }).click();
-  await expect(page.getByText("Café em grãos 500 g")).toBeVisible();
-
-  // Clicar no produto abre o drawer de edição (não formulário permanente).
-  await page.getByText("Café em grãos 500 g").click();
-  const drawer = page.getByRole("dialog", { name: "Editar produto" });
-  await expect(drawer).toBeVisible();
-  await expect(drawer.getByLabel("SKU")).toHaveValue("CAF-500");
-  await drawer.getByRole("button", { name: "Cancelar" }).click();
-  await expect(drawer).toHaveCount(0);
-
-  // Menu "…" secundário abre modal de nova categoria.
-  await page.getByRole("button", { name: "Mais ações", exact: true }).click();
-  await page.getByRole("menuitem", { name: "Nova categoria" }).click();
-  const catModal = page.getByRole("dialog", { name: "Nova categoria" });
-  await expect(catModal).toBeVisible();
-  await catModal.getByLabel("Nome da categoria").fill("Presentes");
-  await catModal.getByRole("button", { name: "Salvar" }).click();
-  await expect(page.getByText("Categoria criada.")).toBeVisible();
-
-  // Alerta KPI de pedidos abertos leva para Pedidos já filtrado e abre drawer de detalhe.
-  const openOrdersAlert = page.getByRole("button", { name: /pedidos abertos/i });
-  await expect(openOrdersAlert).toBeVisible();
-  await openOrdersAlert.click();
-  await expect(page.getByRole("heading", { name: "Pedidos" })).toBeVisible();
-  await expect(page.getByRole("button", { name: /Pedidos abertos/ })).toBeVisible();
-  await page.locator("tbody tr").first().click();
-  await expect(page.getByRole("dialog", { name: /Detalhes do pedido/ })).toBeVisible();
-  await page.getByRole("dialog", { name: /Detalhes do pedido/ }).getByRole("button", { name: "Fechar" }).first().click();
-
-  // Catálogo MCP começa recolhido por grupo e expande sob demanda.
-  await page.getByRole("button", { name: /Ferramentas/ }).click();
-  const catalogGroup = page.getByRole("button", { name: /Catálogo e prateleira/ });
-  await expect(catalogGroup).toHaveAttribute("aria-expanded", "false");
-  await expect(page.getByText("list_categories")).toHaveCount(0);
-  await catalogGroup.click();
-  await expect(catalogGroup).toHaveAttribute("aria-expanded", "true");
-  await expect(page.getByText("list_categories")).toBeVisible();
-
-  // Chave nova: toast acionavel copia e a caixa com a chave some da tela.
-  await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
-  await page.getByRole("button", { name: "Gerar chave" }).first().click();
-  const keyModal = page.getByRole("dialog", { name: "Gerar chave" });
-  await keyModal.getByLabel(/Nome da chave/).fill("assistente e2e");
-  await keyModal.getByRole("button", { name: "Gerar chave" }).click();
-  await expect(page.locator(".chave-nova")).toBeVisible();
-  await expect(page.getByText("Chave MCP gerada.")).toBeVisible();
-  await page.locator(".toast").getByRole("button", { name: "Copiar" }).click();
-  await expect(page.locator(".chave-nova")).toHaveCount(0);
-  await expect(page.getByText("Copiado.")).toBeVisible();
-
-  // Mobile 390px sem overflow nas abas principais.
-  await page.setViewportSize({ width: 390, height: 844 });
-  for (const label of [/Prateleira/, /Pedidos/, /Ferramentas/]) {
-    await page.getByRole("button", { name: label }).click();
-    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-    expect(overflow).toBeLessThanOrEqual(0);
+  for (const name of ["Catálogo", "Pedidos", "Assistentes", "Ajustes"]) {
+    await area(page, name).click();
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    expect(await overflow(page)).toBeLessThanOrEqual(0);
   }
+  await page.getByRole("button", { name: /Language/ }).click();
+  await page.getByRole("option", { name: "English (United States)" }).click();
+  await area(page, "Catalog").click();
+  await cta(page, "Add product").click();
+  await page.getByRole("dialog").getByRole("button", { name: "Save" }).click();
+  await expect(page.getByRole("dialog").getByRole("alert")).toContainText("Enter the");
+
+  expect(errors).toEqual([]);
 });

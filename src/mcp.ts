@@ -2,7 +2,7 @@ import { McpServer, ResourceTemplate } from "@modelcontextprotocol/sdk/server/mc
 import { z } from "zod";
 import type { Db, McpKey, Store } from "./db.js";
 import {
-  audit, consumeConfirmation, createOrder, findProduct, getOrder, hasScope,
+  audit, consumeConfirmation, createOrder, findOrderByKey, findProduct, getOrder, hasScope,
   issueConfirmation, listOrders, orderView, prepareOrder, productView, searchProducts,
   type Scope,
 } from "./domain.js";
@@ -10,7 +10,7 @@ import { HttpError, money } from "./util.js";
 
 export const MCP_CATALOG = {
   tools: [
-    { name: "search_products", scope: "catalog:read", description: "Busca de produtos na prateleira por nome, SKU ou categoria, com preço e estoque." },
+    { name: "search_products", scope: "catalog:read", description: "Busca de produtos no catálogo por nome, SKU ou categoria, com preço e estoque." },
     { name: "get_product", scope: "catalog:read", description: "Consulta de um produto pelo SKU ou id: preço, estoque e descrição." },
     { name: "list_categories", scope: "catalog:read", description: "Lista as categorias da loja." },
     { name: "prepare_order", scope: "orders:write", description: "Montagem do pedido com resumo e código de confirmação. Nada é criado ainda." },
@@ -51,24 +51,24 @@ export function createMcpServer(db: Db, store: Store, key: McpKey): McpServer {
     }
   }
 
-  server.tool("search_products", "Busca de produtos na prateleira por nome, SKU ou categoria, com preço e estoque.",
+  server.tool("search_products", "Busca de produtos no catálogo por nome, SKU ou categoria, com preço e estoque.",
     { query: z.string().optional(), category: z.string().optional(), in_stock_only: z.boolean().optional() },
     async ({ query, category, in_stock_only }) => guard("search_products", "catalog:read", query ?? "",
-      () => searchProducts(db, store.id, query ?? "", category ?? "", in_stock_only ?? false).map((p) => productView(db, p))));
+      () => searchProducts(db, store.id, query ?? "", category ?? "", in_stock_only ?? false).map((p) => productView(db, p, store.currency))));
 
   server.tool("get_product", "Consulta de um produto pelo SKU ou id: preço, estoque e descrição.",
     { ref: z.string().min(1) },
     async ({ ref }) => guard("get_product", "catalog:read", ref, () => {
       const product = findProduct(db, store.id, ref);
-      if (!product) throw new HttpError(404, `Produto ${ref} não encontrado na prateleira.`);
-      return productView(db, product);
+      if (!product) throw new HttpError(404, `Produto ${ref} não encontrado no catálogo.`);
+      return productView(db, product, store.currency);
     }));
 
   server.tool("list_categories", "Lista as categorias da loja.", {},
     async () => guard("list_categories", "catalog:read", "",
       () => db.all("SELECT id, name FROM categories WHERE store_id = ? ORDER BY name", store.id)));
 
-  server.tool("prepare_order", "Montagem do pedido com resumo e código de confirmação válido por 15 minutos. Nada é criado ainda: mostrar o resumo e pedir o sim de quem está comprando.",
+  server.tool("prepare_order", "Montagem do pedido com resumo e código de confirmação válido por 15 minutos. Nada é criado ainda: mostrar o resumo e pedir confirmação explícita do cliente.",
     {
       customer_name: z.string().min(1), customer_contact: z.string().optional(),
       items: z.array(z.object({ product: z.string().min(1), qty: z.number().int().min(1) })).min(1),
@@ -79,8 +79,8 @@ export function createMcpServer(db: Db, store: Store, key: McpKey): McpServer {
       const confirmationToken = issueConfirmation(db, store.id, key.id, prepared);
       return {
         status: "aguardando_confirmacao", confirmation_token: confirmationToken, expires_in_minutes: 15,
-        customer: prepared.customerName, total: money(prepared.totalCents), total_cents: prepared.totalCents,
-        items: prepared.lines.map((l) => ({ sku: l.sku, name: l.name, qty: l.qty, unit: money(l.unitCents), subtotal: money(l.qty * l.unitCents) })),
+        customer: prepared.customerName, total: money(prepared.totalCents, store.currency), total_cents: prepared.totalCents,
+        items: prepared.lines.map((l) => ({ sku: l.sku, name: l.name, qty: l.qty, unit: money(l.unitCents, store.currency), subtotal: money(l.qty * l.unitCents, store.currency) })),
         next_step: "Mostre este resumo, peça o sim e só então chame confirm_order com o código e uma chave de idempotência.",
       };
     }));
@@ -88,11 +88,11 @@ export function createMcpServer(db: Db, store: Store, key: McpKey): McpServer {
   server.tool("confirm_order", "Confirmação do pedido preparado: exige o código de confirmação e uma chave de idempotência (repetir com a mesma chave devolve o mesmo pedido, sem duplicar).",
     { confirmation_token: z.string().min(1), idempotency_key: z.string().min(4) },
     async ({ confirmation_token, idempotency_key }) => guard("confirm_order", "orders:write", idempotency_key, () => {
-      const existing = listOrders(db, store.id).find((o) => o.idempotencyKey === idempotency_key);
-      if (existing) return { status: "ja_criado", order: orderView(db, existing) };
+      const existing = findOrderByKey(db, store.id, idempotency_key);
+      if (existing) return { status: "ja_criado", order: orderView(db, existing, store.currency) };
       const prepared = consumeConfirmation(db, store.id, key.id, confirmation_token);
       const order = createOrder(db, store, prepared, "mcp", idempotency_key);
-      return { status: "criado", order: orderView(db, order) };
+      return { status: "criado", order: orderView(db, order, store.currency) };
     }));
 
   server.tool("get_order", "Consulta de um pedido pelo código (ex.: #1001), com itens, total e saldo.",
@@ -100,13 +100,13 @@ export function createMcpServer(db: Db, store: Store, key: McpKey): McpServer {
     async ({ code }) => guard("get_order", "orders:read", code, () => {
       const order = getOrder(db, store.id, code);
       if (!order) throw new HttpError(404, `Pedido ${code} não encontrado.`);
-      return orderView(db, order);
+      return orderView(db, order, store.currency);
     }));
 
   server.tool("list_orders", "Lista os pedidos recentes, com filtro opcional por estado (novo, confirmado, separando, entregue, cancelado).",
     { status: z.string().optional() },
     async ({ status }) => guard("list_orders", "orders:read", status ?? "",
-      () => listOrders(db, store.id, status ?? "").slice(0, 50).map((o) => orderView(db, o))));
+      () => listOrders(db, store.id, status ?? "").slice(0, 50).map((o) => orderView(db, o, store.currency))));
 
   server.resource("store", "selpa://store", { mimeType: "application/json", description: "Dados da loja." },
     async (uri) => {
@@ -119,7 +119,7 @@ export function createMcpServer(db: Db, store: Store, key: McpKey): McpServer {
     async (uri) => {
       audit(db, store.id, key.id, "resource:catalog", hasScope(key, "catalog:read"), "", 0);
       if (!hasScope(key, "catalog:read")) throw new Error("Esta chave não tem o escopo catalog:read.");
-      const products = searchProducts(db, store.id).map((p) => productView(db, p));
+      const products = searchProducts(db, store.id).map((p) => productView(db, p, store.currency));
       return { contents: [{ uri: uri.href, mimeType: "application/json", text: JSON.stringify(products, null, 2) }] };
     });
 
@@ -130,7 +130,7 @@ export function createMcpServer(db: Db, store: Store, key: McpKey): McpServer {
       if (!hasScope(key, "orders:read")) throw new Error("Esta chave não tem o escopo orders:read.");
       const order = getOrder(db, store.id, String(variables.code ?? ""));
       if (!order) throw new Error("Pedido não encontrado.");
-      return { contents: [{ uri: uri.href, mimeType: "application/json", text: JSON.stringify(orderView(db, order), null, 2) }] };
+      return { contents: [{ uri: uri.href, mimeType: "application/json", text: JSON.stringify(orderView(db, order, store.currency), null, 2) }] };
     });
 
   server.prompt("montar_pedido", "Guia para montar um pedido e pedir confirmação.",
@@ -140,7 +140,7 @@ export function createMcpServer(db: Db, store: Store, key: McpKey): McpServer {
         role: "user" as const,
         content: {
           type: "text" as const,
-          text: `Quero comprar na ${store.name}${need ? `: ${need}` : ""}. Busque os produtos com search_products, confira preço e estoque, monte o pedido com prepare_order e me mostre o resumo com o total. Só chame confirm_order depois do meu sim, usando uma chave de idempotência nova.`,
+          text: `Montar um pedido na ${store.name}${need ? ` para: ${need}` : ""}. Buscar os produtos com search_products, conferir preço e estoque, montar o pedido com prepare_order e apresentar o resumo com o total. Só chamar confirm_order depois da confirmação explícita do cliente, usando uma chave de idempotência nova.`,
         },
       }],
     }));
@@ -152,7 +152,7 @@ export function createMcpServer(db: Db, store: Store, key: McpKey): McpServer {
         role: "user" as const,
         content: {
           type: "text" as const,
-          text: `Confira na ${store.name} o preço e o estoque${product ? ` de ${product}` : " do catálogo"} usando search_products ou get_product. Não prometa prazo nem desconto: responda só com o que a prateleira mostra.`,
+          text: `Conferir na ${store.name} o preço e o estoque${product ? ` de ${product}` : " do catálogo"} usando search_products ou get_product. Não prometer prazo nem desconto: responder só com o que o catálogo mostra.`,
         },
       }],
     }));

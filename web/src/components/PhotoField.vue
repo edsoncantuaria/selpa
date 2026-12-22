@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref } from "vue";
+import { ImagePlus } from "lucide-vue-next";
 
 defineProps<{ modelValue: string; label: string; chooseLabel?: string; changeLabel?: string; removeLabel?: string }>();
 const emit = defineEmits<{ "update:modelValue": [value: string] }>();
@@ -25,13 +26,16 @@ function onFile(event: Event): void {
 
 <template>
   <div class="foto-campo">
-    <img v-if="modelValue" :src="modelValue" :alt="label" />
+    <div class="foto-previa">
+      <img v-if="modelValue" :src="modelValue" :alt="label" />
+      <ImagePlus v-else :size="20" aria-hidden="true" />
+    </div>
     <div class="foto-acoes">
       <button type="button" class="btn btn-vazado btn-pequeno" @click="input?.click()">
-        {{ modelValue ? (changeLabel ?? "Trocar a foto") : (chooseLabel ?? "Escolher a foto") }}
+        {{ modelValue ? (changeLabel ?? "Change photo") : (chooseLabel ?? "Choose photo") }}
       </button>
       <button v-if="modelValue" type="button" class="btn btn-vazado btn-pequeno" @click="emit('update:modelValue', '')">
-        {{ removeLabel ?? "Remover" }}
+        {{ removeLabel ?? "Remove" }}
       </button>
     </div>
     <input ref="input" type="file" accept="image/png,image/jpeg,image/webp" hidden @change="onFile" />

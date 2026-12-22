@@ -11,8 +11,12 @@ import {
   orderView, prepareOrder, productView, searchProducts, setOrderStatus,
 } from "./domain.js";
 import { createMcpServer, MCP_CATALOG } from "./mcp.js";
-import { createPayment, markPaymentPaid, recordWebhook, type FetchFn, type PaymentEnv } from "./payments.js";
+import { cancelPayment, confirmPix, createPayment, markPaymentPaid, recordWebhook, type FetchFn, type PaymentEnv } from "./payments.js";
+import {
+  buildReceipt, normalizeLocale, sendPaidReceiptMail, sendReceiptMail,
+} from "./receipts.js";
 import type { Mailer } from "./mail.js";
+import { requestLocale, resetMail, translate } from "./locale.js";
 import {
   HttpError, RateLimiter, hashPassword, id, nowIso, sha256, slugify, token,
   verifyMpSignature, verifyPassword, verifyStripeSignature,
@@ -36,9 +40,10 @@ export function createApp(deps: AppDeps): Hono {
   const mcpLimit = new RateLimiter(240, 60_000);
 
   app.onError((err, c) => {
-    if (err instanceof HttpError) return c.json({ error: err.message }, err.status as 400);
-    if (err instanceof z.ZodError) return c.json({ error: err.issues[0]?.message ?? "Dados inválidos." }, 400);
-    return c.json({ error: "Algo falhou aqui dentro. Tente de novo." }, 500);
+    const locale = requestLocale(c.req.header("x-selpa-locale"));
+    if (err instanceof HttpError) return c.json({ error: translate(locale, err.message) }, err.status as 400);
+    if (err instanceof z.ZodError) return c.json({ error: translate(locale, err.issues[0]?.message ?? "Dados inválidos.") }, 400);
+    return c.json({ error: translate(locale, "A operação falhou no servidor. Tente novamente.") }, 500);
   });
 
   function sessionOwner(c: Context): { owner: Owner; store: Store } {
@@ -58,7 +63,8 @@ export function createApp(deps: AppDeps): Hono {
     const plain = token("ses");
     db.run("INSERT INTO sessions (id, owner_id, token_hash, expires_at) VALUES (?, ?, ?, ?)",
       id("ssn"), ownerId, sha256(plain), new Date(Date.now() + 30 * 24 * 3600_000).toISOString());
-    const secure = process.env.COOKIE_SECURE === "true" ? "; Secure" : "";
+    const https = process.env.COOKIE_SECURE === "true" || (process.env.APP_URL ?? "").startsWith("https://");
+    const secure = https ? "; Secure" : "";
     c.header("Set-Cookie", `selpa_session=${plain}; HttpOnly; Path=/; SameSite=Lax; Max-Age=${30 * 24 * 3600}${secure}`);
   }
 
@@ -75,7 +81,7 @@ export function createApp(deps: AppDeps): Hono {
     const body = z.object({
       name: z.string().min(2, "Informe o nome."), email: z.string().email("E-mail inválido."),
       password: z.string().min(8, "Sua senha precisa de pelo menos 8 caracteres."),
-      storeName: z.string().min(2, "Me diga o nome da sua loja."),
+      storeName: z.string().min(2, "Informe o nome da loja."),
     }).parse(await c.req.json());
     const email = body.email.toLowerCase();
     if (db.get("SELECT id FROM owners WHERE email = ?", email)) throw new HttpError(409, "Já existe uma conta com este e-mail. Entre nela.");
@@ -93,7 +99,7 @@ export function createApp(deps: AppDeps): Hono {
 
   app.post("/api/auth/login", async (c) => {
     limitAuth(c);
-    const body = z.object({ email: z.string().email(), password: z.string().min(1) }).parse(await c.req.json());
+    const body = z.object({ email: z.string().email("E-mail inválido."), password: z.string().min(1, "Informe a senha.") }).parse(await c.req.json());
     const owner = db.get<Owner>(`SELECT ${OWNER_COLS} FROM owners WHERE email = ?`, body.email.toLowerCase());
     if (!owner || !verifyPassword(body.password, owner.passwordHash)) throw new HttpError(401, "E-mail ou senha não conferem.");
     const store = db.get<Store>(`SELECT ${STORE_COLS} FROM stores WHERE owner_id = ?`, owner.id);
@@ -116,16 +122,16 @@ export function createApp(deps: AppDeps): Hono {
 
   app.post("/api/auth/forgot", async (c) => {
     limitAuth(c);
-    const body = z.object({ email: z.string().email() }).parse(await c.req.json());
+    const body = z.object({ email: z.string().email("E-mail inválido.") }).parse(await c.req.json());
     const owner = db.get<Owner>(`SELECT ${OWNER_COLS} FROM owners WHERE email = ?`, body.email.toLowerCase());
-    if (!owner) return c.json({ ok: true, message: "Se este e-mail tiver conta, o link de recuperação será enviado." });
+    if (!owner) return c.json({ ok: true, message: translate(requestLocale(c.req.header("x-selpa-locale")), "Se este e-mail tiver conta, o link de recuperação será enviado.") });
     const plain = token("rst");
     db.run("INSERT INTO reset_tokens (id, owner_id, token_hash, expires_at, used_at) VALUES (?, ?, ?, ?, NULL)",
       id("rst"), owner.id, sha256(plain), new Date(Date.now() + 3600_000).toISOString());
     const base = process.env.APP_URL ?? "http://localhost:4173";
-    await deps.mailer.send(owner.email, "Recuperar senha na Selpa",
-      `Olá, ${owner.name}. Para trocar a sua senha, abra ${base}/?reset=${plain} em até 1 hora. Se não foi você, ignore este e-mail.`);
-    return c.json({ ok: true, message: "Se este e-mail tiver conta, o link de recuperação será enviado." });
+    const mail = resetMail(requestLocale(c.req.header("x-selpa-locale")), owner.name, `${base}/?reset=${plain}`);
+    await deps.mailer.send(owner.email, mail.subject, mail.text);
+    return c.json({ ok: true, message: translate(requestLocale(c.req.header("x-selpa-locale")), "Se este e-mail tiver conta, o link de recuperação será enviado.") });
   });
 
   app.post("/api/auth/reset", async (c) => {
@@ -133,7 +139,7 @@ export function createApp(deps: AppDeps): Hono {
     const body = z.object({ token: z.string().min(8), password: z.string().min(8, "Sua senha precisa de pelo menos 8 caracteres.") }).parse(await c.req.json());
     const row = db.get<{ id: string; ownerId: string; expiresAt: string; usedAt: string | null }>(
       "SELECT id, owner_id AS ownerId, expires_at AS expiresAt, used_at AS usedAt FROM reset_tokens WHERE token_hash = ?", sha256(body.token));
-    if (!row || row.usedAt || row.expiresAt < nowIso()) throw new HttpError(400, "Este link de recuperação não vale mais. Peça outro.");
+    if (!row || row.usedAt || row.expiresAt < nowIso()) throw new HttpError(400, "Este link de recuperação não vale mais. Solicite outro.");
     db.tx(() => {
       db.run("UPDATE owners SET password_hash = ? WHERE id = ?", hashPassword(body.password), row.ownerId);
       db.run("UPDATE reset_tokens SET used_at = ? WHERE id = ?", nowIso(), row.id);
@@ -145,12 +151,28 @@ export function createApp(deps: AppDeps): Hono {
   app.put("/api/store", async (c) => {
     const { store } = sessionOwner(c);
     const body = z.object({
-      name: z.string().min(2), description: z.string().max(500),
+      name: z.string().min(2, "Informe o nome da loja."), description: z.string().max(500, "Descrição longa demais."),
       logo: photoField, photo: photoField, currency: z.enum(["BRL", "USD", "EUR"]),
     }).parse(await c.req.json());
     db.run("UPDATE stores SET name = ?, description = ?, logo = ?, photo = ?, currency = ? WHERE id = ?",
       body.name.trim(), body.description.trim(), body.logo, body.photo, body.currency, store.id);
     return c.json({ store: db.get<Store>(`SELECT ${STORE_COLS} FROM stores WHERE id = ?`, store.id) });
+  });
+
+  // Cópia dos dados da loja para o dono: sem senha, sessões nem chaves MCP.
+  app.get("/api/export", (c) => {
+    const { store } = sessionOwner(c);
+    c.header("Content-Disposition", `attachment; filename="selpa-${store.slug}.json"`);
+    return c.json({
+      exportedAt: nowIso(),
+      store,
+      categories: db.all("SELECT id, name FROM categories WHERE store_id = ? ORDER BY name", store.id),
+      products: db.all(`SELECT ${PRODUCT_COLS} FROM products WHERE store_id = ? ORDER BY name`, store.id),
+      orders: db.all<Parameters<typeof orderView>[1]>(
+        "SELECT id, store_id AS storeId, code, customer_name AS customerName, customer_contact AS customerContact, status, source, total_cents AS totalCents, paid_cents AS paidCents, idempotency_key AS idempotencyKey, created_at AS createdAt FROM orders WHERE store_id = ? ORDER BY created_at", store.id,
+      ).map((o) => orderView(db, o, store.currency)),
+      payments: db.all("SELECT id, order_id AS orderId, provider, amount_cents AS amountCents, installments, status, created_at AS createdAt FROM payments WHERE store_id = ? ORDER BY created_at", store.id),
+    });
   });
 
   app.get("/api/categories", (c) => {
@@ -159,7 +181,7 @@ export function createApp(deps: AppDeps): Hono {
   });
   app.post("/api/categories", async (c) => {
     const { store } = sessionOwner(c);
-    const body = z.object({ name: z.string().min(1, "Me diga o nome da categoria.") }).parse(await c.req.json());
+    const body = z.object({ name: z.string().min(1, "Informe o nome da categoria.") }).parse(await c.req.json());
     const category = { id: id("cat"), storeId: store.id, name: body.name.trim() };
     db.run("INSERT INTO categories (id, store_id, name) VALUES (?, ?, ?)", category.id, category.storeId, category.name);
     return c.json({ category }, 201);
@@ -175,26 +197,33 @@ export function createApp(deps: AppDeps): Hono {
     const { store } = sessionOwner(c);
     const rows = db.all<Parameters<typeof productView>[1]>(
       `SELECT ${PRODUCT_COLS} FROM products WHERE store_id = ? ORDER BY name`, store.id);
-    return c.json({ products: rows.map((p) => productView(db, p)) });
+    return c.json({ products: rows.map((p) => productView(db, p, store.currency)) });
   });
 
   const productBody = z.object({
-    sku: z.string().min(1, "Me diga o SKU.").max(40), name: z.string().min(1, "Me diga o nome do produto."),
+    sku: z.string().min(1, "Informe o SKU.").max(40, "SKU longo demais."), name: z.string().min(1, "Informe o nome do produto."),
     description: z.string().max(600).default(""), priceCents: z.number().int().min(0),
     stock: z.number().int().min(0).max(1_000_000), categoryId: z.string().nullable().default(null),
     photo: photoField.default(""), active: z.boolean().default(true),
   });
 
+  function assertCategory(storeId: string, categoryId: string | null): void {
+    if (categoryId && !db.get("SELECT id FROM categories WHERE id = ? AND store_id = ?", categoryId, storeId)) {
+      throw new HttpError(404, "Categoria não encontrada.");
+    }
+  }
+
   app.post("/api/products", async (c) => {
     const { store } = sessionOwner(c);
     const body = productBody.parse(await c.req.json());
-    if (findProduct(db, store.id, body.sku)) throw new HttpError(409, "Já existe produto com este SKU na prateleira.");
+    assertCategory(store.id, body.categoryId);
+    if (findProduct(db, store.id, body.sku)) throw new HttpError(409, "Já existe produto com este SKU no catálogo.");
     const pid = id("prd");
     db.run("INSERT INTO products (id, store_id, category_id, sku, name, description, price_cents, stock, photo, active, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
       pid, store.id, body.categoryId, body.sku.trim(), body.name.trim(), body.description.trim(),
       body.priceCents, body.stock, body.photo, body.active ? 1 : 0, nowIso());
     const product = findProduct(db, store.id, pid);
-    return c.json({ product: product ? productView(db, product) : null }, 201);
+    return c.json({ product: product ? productView(db, product, store.currency) : null }, 201);
   });
 
   app.put("/api/products/:id", async (c) => {
@@ -202,13 +231,14 @@ export function createApp(deps: AppDeps): Hono {
     const body = productBody.parse(await c.req.json());
     const existing = findProduct(db, store.id, c.req.param("id"));
     if (!existing) throw new HttpError(404, "Produto não encontrado.");
+    assertCategory(store.id, body.categoryId);
     const clash = findProduct(db, store.id, body.sku);
-    if (clash && clash.id !== existing.id) throw new HttpError(409, "Já existe produto com este SKU na prateleira.");
+    if (clash && clash.id !== existing.id) throw new HttpError(409, "Já existe produto com este SKU no catálogo.");
     db.run("UPDATE products SET category_id = ?, sku = ?, name = ?, description = ?, price_cents = ?, stock = ?, photo = ?, active = ? WHERE id = ?",
       body.categoryId, body.sku.trim(), body.name.trim(), body.description.trim(),
       body.priceCents, body.stock, body.photo, body.active ? 1 : 0, existing.id);
     const product = findProduct(db, store.id, existing.id);
-    return c.json({ product: product ? productView(db, product) : null });
+    return c.json({ product: product ? productView(db, product, store.currency) : null });
   });
 
   app.delete("/api/products/:id", (c) => {
@@ -225,8 +255,8 @@ export function createApp(deps: AppDeps): Hono {
   app.post("/api/orders", async (c) => {
     const { store } = sessionOwner(c);
     const body = z.object({
-      customerName: z.string().min(1), customerContact: z.string().default(""),
-      items: z.array(z.object({ productId: z.string().min(1), qty: z.number().int().min(1) })).min(1),
+      customerName: z.string().min(1, "Informe o nome de quem vai receber o pedido."), customerContact: z.string().default(""),
+      items: z.array(z.object({ productId: z.string().min(1), qty: z.number().int().min(1) })).min(1, "O pedido precisa de pelo menos um item."),
     }).parse(await c.req.json());
     const prepared = prepareOrder(db, store.id, body.customerName, body.customerContact, body.items);
     const order = createOrder(db, store, prepared, "painel", null);
@@ -252,6 +282,27 @@ export function createApp(deps: AppDeps): Hono {
     return c.json({ payment }, 201);
   });
 
+  app.get("/api/orders/:id/receipt", (c) => {
+    const { store } = sessionOwner(c);
+    const order = getOrder(db, store.id, c.req.param("id"));
+    if (!order) throw new HttpError(404, "Pedido não encontrado.");
+    const receipt = buildReceipt(db, store, order, normalizeLocale(c.req.query("locale")));
+    return c.json({ receipt });
+  });
+
+  app.post("/api/orders/:id/receipt/email", async (c) => {
+    const { store } = sessionOwner(c);
+    const order = getOrder(db, store.id, c.req.param("id"));
+    if (!order) throw new HttpError(404, "Pedido não encontrado.");
+    const body = z.object({
+      locale: z.string().optional(),
+      to: z.string().email("E-mail de destino inválido.").optional(),
+    }).parse(await c.req.json().catch(() => ({})));
+    const result = await sendReceiptMail(db, deps.mailer, store, order, normalizeLocale(body.locale), body.to);
+    if (!result.sent) throw new HttpError(result.to ? 503 : 400, result.error ?? "Não foi possível enviar o recibo.");
+    return c.json({ ok: true, to: result.to });
+  });
+
   app.get("/api/payments", (c) => {
     const { store } = sessionOwner(c);
     return c.json({
@@ -259,6 +310,20 @@ export function createApp(deps: AppDeps): Hono {
         "SELECT id, order_id AS orderId, provider, amount_cents AS amountCents, installments, status, checkout_url AS checkoutUrl, pix_code AS pixCode, created_at AS createdAt FROM payments WHERE store_id = ? ORDER BY created_at DESC LIMIT 100",
         store.id),
     });
+  });
+
+  // Pix estático não tem webhook: o recebimento é conferido no extrato e confirmado aqui.
+  app.post("/api/payments/:id/confirm", async (c) => {
+    const { store } = sessionOwner(c);
+    confirmPix(db, store.id, c.req.param("id"));
+    const mail = await sendPaidReceiptMail(db, deps.mailer, c.req.param("id"), requestLocale(c.req.header("x-selpa-locale")));
+    return c.json({ ok: true, receiptSent: mail.sent });
+  });
+
+  app.post("/api/payments/:id/cancel", (c) => {
+    const { store } = sessionOwner(c);
+    cancelPayment(db, store.id, c.req.param("id"));
+    return c.json({ ok: true });
   });
 
   app.get("/api/mcp-keys", (c) => {
@@ -273,7 +338,7 @@ export function createApp(deps: AppDeps): Hono {
   app.post("/api/mcp-keys", async (c) => {
     const { store } = sessionOwner(c);
     const body = z.object({
-      name: z.string().min(1, "Dê um nome para esta chave."),
+      name: z.string().min(1, "Informe um nome para a chave."),
       scopes: z.array(z.enum(SCOPES)).min(1, "Escolha pelo menos um escopo."),
     }).parse(await c.req.json());
     const plain = token("selpa_mcp");
@@ -291,10 +356,24 @@ export function createApp(deps: AppDeps): Hono {
 
   app.get("/api/mcp-audit", (c) => {
     const { store } = sessionOwner(c);
+    const locale = requestLocale(c.req.header("x-selpa-locale"));
     return c.json({
-      audit: db.all(
+      audit: db.all<{ detail: string }>(
         "SELECT a.id, a.tool, a.ok, a.detail, a.duration_ms AS durationMs, a.created_at AS createdAt, k.name AS keyName FROM mcp_audit a LEFT JOIN mcp_keys k ON k.id = a.key_id WHERE a.store_id = ? ORDER BY a.created_at DESC LIMIT 100",
-        store.id),
+        store.id).map((row) => ({ ...row, detail: row.detail.split(" — ").map((part) => translate(locale, part)).join(" — ") })),
+    });
+  });
+
+  app.get("/api/integrations", (c) => {
+    sessionOwner(c);
+    return c.json({
+      integrations: {
+        smtp: Boolean(process.env.SMTP_HOST),
+        pix: Boolean(deps.paymentEnv.pixKey),
+        stripe: Boolean(deps.paymentEnv.stripeSecretKey),
+        mercadoPago: Boolean(deps.paymentEnv.mercadoPagoToken),
+        mcp: true,
+      },
     });
   });
 
@@ -319,7 +398,8 @@ export function createApp(deps: AppDeps): Hono {
     const event = JSON.parse(payload) as { id?: string; type?: string; data?: { object?: { metadata?: { payment_id?: string } } } };
     if (!event.id || !recordWebhook(db, "stripe", event.id)) return c.json({ ok: true, duplicate: true });
     if (event.type === "checkout.session.completed" && event.data?.object?.metadata?.payment_id) {
-      markPaymentPaid(db, event.data.object.metadata.payment_id);
+      const paymentId = event.data.object.metadata.payment_id;
+      if (markPaymentPaid(db, paymentId)) await sendPaidReceiptMail(db, deps.mailer, paymentId);
     }
     return c.json({ ok: true });
   });
@@ -340,7 +420,11 @@ export function createApp(deps: AppDeps): Hono {
       });
       if (res.ok) {
         const payment = (await res.json()) as { status?: string; external_reference?: string };
-        if (payment.status === "approved" && payment.external_reference) markPaymentPaid(db, payment.external_reference);
+        if (payment.status === "approved" && payment.external_reference) {
+          if (markPaymentPaid(db, payment.external_reference)) {
+            await sendPaidReceiptMail(db, deps.mailer, payment.external_reference);
+          }
+        }
       }
     }
     return c.json({ ok: true });

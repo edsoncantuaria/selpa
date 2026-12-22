@@ -1,26 +1,35 @@
 # Selpa
 
-Store catalog and orders, with an official MCP server so the assistant can check stock and price and build orders — only with confirmation.
+Store catalog and orders, with an official MCP server so an assistant can check stock and price and build orders — nothing is created without confirmation.
 
-![Selpa landing](docs/assets/landing-1440.png)
+![Selpa landing](docs/assets/landing-inicial-1440.png)
 
 ## What it does
 
-- Organized shelf: products with photo, SKU, category, price and stock; store with photo and logo.
-- Scoped MCP keys (`catalog:read`, `orders:read`, `orders:write`), revocable at any time, with every tool call logged.
-- The assistant searches the shelf (`search_products`, `get_product`, `list_categories`), prepares an order (`prepare_order`), shows the summary and only creates it after confirmation (`confirm_order` with a confirmation code and an idempotency key — repeating it never duplicates the order).
-- Orders from the panel or from the assistant land in the same list, with source marked and stock decremented in a transaction.
-- Charging by Pix (BR Code generated locally), Mercado Pago or Stripe, in 1–12 installments or part now and the rest later. Webhooks are signature-verified and idempotent.
-- Interface in Portuguese, English and Spanish, impersonal copy. Owner account with HttpOnly session, scrypt password hashing, rate limits and SMTP password recovery.
-- Visual identity in lagoon blue: landing shelf with line-drawn example products on a tinted backdrop, cut-corner price tags overlapping the board and a primary ciano "Create store" button under a display headline; the MCP tool rail hangs its labels from hooks and the empty order is drawn as a blank tag (picking a tool runs the demonstration: search lights the product, prepare drafts the order beside it, confirmation requires a click and repeating never duplicates); left tool rail in the panel, Outfit typeface.
+- Catalog with photo, SKU, category, price and stock; low and out-of-stock views.
+- Scoped, revocable MCP keys (`catalog:read`, `orders:read`, `orders:write`) and a log of every call.
+- The assistant searches the catalog, prepares an order (`prepare_order`) and only creates it after confirmation (`confirm_order`, with a confirmation code and an idempotency key — repeating never duplicates).
+- Panel and assistant orders land in one list. Cancelling returns stock and closes pending charges; paid amounts stay recorded.
+- Charges by Pix (BR Code, BRL only), Mercado Pago or Stripe, full or partial, 1–12 installments. Mercado Pago and Stripe confirm by signed webhook; static Pix is confirmed by hand after checking the statement.
+- Receipt per order: on screen, copy, print and e-mail.
+- Store data export (JSON, without passwords or keys).
+- English, Portuguese and Spanish. Owner account with HttpOnly session, scrypt hashing, rate limits and e-mail password recovery.
 
-![Shelf in the panel](docs/assets/prateleira-1440.png)
+![Catalog](docs/assets/sistema-1440.png)
 
-![MCP tools: scoped keys and tool catalog](docs/assets/ferramentas-1440.png)
+![Orders](docs/assets/pedidos-1440.png)
+
+![Assistants and MCP keys](docs/assets/assistentes-1440.png)
+
+Screenshots use labelled sample data.
+
+## What it is not
+
+One owner and one store per account: no staff roles, shipping, tax documents or public storefront. An order cannot be edited after creation (cancel and create another).
 
 ## Stack
 
-Vue 3 + TypeScript (Vite) front end; Hono on Node; official MCP TypeScript SDK (`@modelcontextprotocol/sdk`) over Streamable HTTP (`/mcp`, Bearer key) and stdio (`npm run mcp:stdio`); `node:sqlite` database. MCP surface: 7 tools, 3 resources (`selpa://store`, `selpa://catalog`, `selpa://orders/{code}`) and 2 prompts (`montar_pedido`, `conferir_estoque`).
+Vue 3 + TypeScript (Vite), Hono on Node ≥ 22.5, `node:sqlite`, official MCP TypeScript SDK over Streamable HTTP (`/mcp`) and stdio. MCP surface: 7 tools, 3 resources and 2 prompts.
 
 ## Run it
 
@@ -30,42 +39,44 @@ npm run build
 PORT=4173 SELPA_DB=data/selpa.db npm start
 ```
 
-Open `http://localhost:4173`, create account and store, stock the shelf and create an MCP key in **Tools**.
+Open `http://localhost:4173`, create the store, add products and create a key under **Assistants**.
 
-Connect an MCP client over HTTP: point it to `http://localhost:4173/mcp` with header `Authorization: Bearer <key>`. Local stdio client:
+MCP over HTTP: point the client to `http://localhost:4173/mcp` with `Authorization: Bearer <key>`. Over stdio:
 
 ```bash
 SELPA_DB=data/selpa.db SELPA_MCP_TOKEN=<key> npm run mcp:stdio
 ```
 
-See `examples/mcp-client.json` for a client snippet.
+Client snippet in `examples/mcp-client.json`.
 
 ## Configure
 
-Copy `.env.example` to `.env` in the deployment environment (the app reads process environment variables):
+The app reads process environment variables (names in `.env.example`; it does not load `.env` files by itself).
 
-- `PORT`, `SELPA_DB`, `APP_URL`, `COOKIE_SECURE`
-- `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM` — password recovery e-mail (without SMTP, recovery fails visibly)
-- `PIX_KEY`, `PIX_CITY` — Pix charges
-- `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` — Stripe checkout + signed webhook at `/api/webhooks/stripe`
-- `MERCADOPAGO_ACCESS_TOKEN`, `MERCADOPAGO_WEBHOOK_SECRET` — Mercado Pago preference + signed webhook at `/api/webhooks/mercadopago`
+| Variables | Used for | Without them |
+|---|---|---|
+| `PORT`, `SELPA_DB`, `APP_URL`, `COOKIE_SECURE` | server, database, links, cookie | local defaults |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM` | password recovery and receipts | sending fails with a visible message |
+| `PIX_KEY`, `PIX_CITY` | Pix charges | Pix charge is refused |
+| `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` | Stripe checkout and `/api/webhooks/stripe` | Stripe is refused |
+| `MERCADOPAGO_ACCESS_TOKEN`, `MERCADOPAGO_WEBHOOK_SECRET` | Mercado Pago and `/api/webhooks/mercadopago` | Mercado Pago is refused |
 
 ## Develop
 
 ```bash
 npm run check       # typecheck + lint
-npm test            # Vitest, incl. a real MCP client against the local server
+npm test            # Vitest, including a real MCP client
 npm run build
-npm run test:e2e    # Playwright: full flow, MCP over HTTP and stdio, 390–1440 widths
-npm run screenshots # capturas/ in 4 widths + docs/assets
+npm run test:e2e    # Playwright: full journey, MCP over HTTP and stdio, mobile
+npm run screenshots # capturas/, docs/assets/ and web/public/og.png
 ```
 
-Everything runs from a clean clone with no secrets and no external network: payment and e-mail providers are doubled in tests only.
+Payment and e-mail providers are doubled in tests only.
 
 ## Deploy
 
-Run `npm run build` and `npm start` behind a reverse proxy with HTTPS, set `APP_URL` and `COOKIE_SECURE=true`, keep `data/selpa.db` on a persistent volume and point the payment webhooks to the public URL. No deploy is performed by this repository.
+`npm run build`, then `npm start` behind an HTTPS reverse proxy; set `APP_URL` to the public https address, keep `SELPA_DB` on a persistent volume, back that file up and register the webhook URLs with the providers. This repository does not deploy anything.
 
 ## License
 
-MIT — see `LICENSE`. Portuguese: `README.pt-BR.md` · Español: `README.es.md`.
+MIT — see `LICENSE`. [Português](README.pt-BR.md) · [Español](README.es.md)

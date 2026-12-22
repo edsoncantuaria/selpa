@@ -49,4 +49,7 @@ export class Db {
     try { const out = fn(); this.raw.exec("COMMIT"); return out; }
     catch (err) { this.raw.exec("ROLLBACK"); throw err; }
   }
+  close(): void {
+    this.raw.close();
+  }
 }

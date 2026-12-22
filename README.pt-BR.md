@@ -1,26 +1,35 @@
 # Selpa
 
-Catálogo e pedidos da loja, com servidor MCP oficial para o assistente consultar estoque e preço e montar pedidos — só com confirmação.
+Catálogo e pedidos da loja, com servidor MCP oficial para o assistente consultar estoque e preço e montar pedidos — nada é criado sem confirmação.
 
-![Landing da Selpa](docs/assets/landing-1440.png)
+![Landing da Selpa](docs/assets/landing-inicial-1440.png)
 
-## O que dá para fazer
+## O que faz
 
-- Prateleira organizada: produtos com foto, SKU, categoria, preço e estoque; loja com foto e logo.
-- Chaves MCP com escopo (`catalog:read`, `orders:read`, `orders:write`), revogáveis a qualquer momento, com toda chamada registrada.
-- O assistente busca na prateleira, prepara o pedido, mostra o resumo e só cria com confirmação (código de confirmação + chave de idempotência: repetir não duplica).
-- Pedidos do painel ou do assistente caem na mesma lista, com a origem marcada e o estoque baixando em transação.
-- Cobrança por Pix (BR Code gerado localmente), Mercado Pago ou Stripe, em 1 a 12 vezes ou uma parte agora e o resto depois. Webhooks com assinatura verificada e idempotentes.
-- Interface em português, inglês e espanhol, impessoal. Conta do dono com sessão HttpOnly, senha com scrypt, rate limit e recuperação por SMTP.
-- Identidade visual em azul-lagoa: landing prateleira com produtos de exemplo desenhados em linha sobre fundo tintado, etiquetas de preço de canto cortado sobrepostas à tábua e CTA primário "Criar loja" em ciano sob título display; o trilho de ferramentas MCP pendura as etiquetas por gancho e furo e o pedido vazio aparece como etiqueta em branco (buscar acende o produto, preparar monta o pedido ao lado, confirmar exige clique e repetir não duplica); trilho à esquerda no painel e fonte Outfit.
+- Catálogo com foto, SKU, categoria, preço e estoque; visões de estoque baixo e esgotados.
+- Chaves MCP com escopo (`catalog:read`, `orders:read`, `orders:write`), revogáveis, e registro de cada chamada.
+- O assistente busca no catálogo, prepara o pedido (`prepare_order`) e só cria depois da confirmação (`confirm_order`, com código e chave de idempotência — repetir não duplica).
+- Pedidos do painel e do assistente ficam na mesma lista. Cancelar devolve o estoque e encerra cobranças pendentes; o valor pago continua registrado.
+- Cobrança por Pix (BR Code, só BRL), Mercado Pago ou Stripe, total ou parcial, de 1 a 12 vezes. Mercado Pago e Stripe confirmam por webhook assinado; o Pix estático é confirmado à mão depois de conferir o extrato.
+- Recibo por pedido: na tela, cópia, impressão e e-mail.
+- Exportação dos dados da loja (JSON, sem senha nem chaves).
+- Português, inglês e espanhol. Conta do dono com sessão HttpOnly, senha com scrypt, limite de tentativas e recuperação por e-mail.
 
-![Prateleira no painel](docs/assets/prateleira-1440.png)
+![Catálogo](docs/assets/sistema-1440.png)
 
-![Ferramentas MCP](docs/assets/ferramentas-1440.png)
+![Pedidos](docs/assets/pedidos-1440.png)
+
+![Assistentes e chaves MCP](docs/assets/assistentes-1440.png)
+
+As capturas usam dados de exemplo rotulados.
+
+## O que não é
+
+Um dono e uma loja por conta: sem perfis de equipe, frete, nota fiscal ou vitrine pública. Pedido não se edita depois de criado (cancelar e criar outro).
 
 ## Stack
 
-Vue 3 + TypeScript (Vite); Hono no Node; SDK oficial MCP em TypeScript por Streamable HTTP (`/mcp`, chave Bearer) e stdio (`npm run mcp:stdio`); banco `node:sqlite`. Superfície MCP: 7 ferramentas, 3 recursos e 2 prompts.
+Vue 3 + TypeScript (Vite), Hono em Node ≥ 22.5, `node:sqlite`, SDK MCP oficial por Streamable HTTP (`/mcp`) e stdio. Superfície MCP: 7 ferramentas, 3 recursos e 2 prompts.
 
 ## Como rodar
 
@@ -30,28 +39,44 @@ npm run build
 PORT=4173 SELPA_DB=data/selpa.db npm start
 ```
 
-Abrir `http://localhost:4173`, criar conta e loja, arrumar a prateleira e gerar a chave MCP em **Ferramentas**. Cliente MCP por HTTP: apontar para `http://localhost:4173/mcp` com `Authorization: Bearer <chave>`. Por stdio: `SELPA_DB=data/selpa.db SELPA_MCP_TOKEN=<chave> npm run mcp:stdio`. Exemplo em `examples/mcp-client.json`.
+Abrir `http://localhost:4173`, criar a loja, cadastrar produtos e gerar uma chave em **Assistentes**.
+
+MCP por HTTP: apontar o cliente para `http://localhost:4173/mcp` com `Authorization: Bearer <chave>`. Por stdio:
+
+```bash
+SELPA_DB=data/selpa.db SELPA_MCP_TOKEN=<chave> npm run mcp:stdio
+```
+
+Exemplo de cliente em `examples/mcp-client.json`.
 
 ## Configuração
 
-Variáveis de ambiente (modelo em `.env.example`): `PORT`, `SELPA_DB`, `APP_URL`, `COOKIE_SECURE`, `SMTP_*` (recuperação de senha; sem SMTP, falha visível), `PIX_KEY`/`PIX_CITY`, `STRIPE_SECRET_KEY`/`STRIPE_WEBHOOK_SECRET`, `MERCADOPAGO_ACCESS_TOKEN`/`MERCADOPAGO_WEBHOOK_SECRET`.
+O app lê variáveis de ambiente do processo (nomes em `.env.example`; ele não carrega arquivo `.env` sozinho).
+
+| Variáveis | Uso | Sem elas |
+|---|---|---|
+| `PORT`, `SELPA_DB`, `APP_URL`, `COOKIE_SECURE` | servidor, banco, links, cookie | padrões locais |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM` | recuperação de senha e recibos | o envio falha com mensagem visível |
+| `PIX_KEY`, `PIX_CITY` | cobrança Pix | a cobrança Pix é recusada |
+| `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` | checkout Stripe e `/api/webhooks/stripe` | Stripe é recusado |
+| `MERCADOPAGO_ACCESS_TOKEN`, `MERCADOPAGO_WEBHOOK_SECRET` | Mercado Pago e `/api/webhooks/mercadopago` | Mercado Pago é recusado |
 
 ## Desenvolvimento
 
 ```bash
-npm run check
-npm test
+npm run check       # tipos + lint
+npm test            # Vitest, com cliente MCP real
 npm run build
-npm run test:e2e
-npm run screenshots
+npm run test:e2e    # Playwright: jornada completa, MCP por HTTP e stdio, celular
+npm run screenshots # capturas/, docs/assets/ e web/public/og.png
 ```
 
-Tudo roda de um clone limpo, sem segredo e sem rede externa: provedores de pagamento e e-mail têm dublês só nos testes.
+Provedores de pagamento e e-mail só têm dublê nos testes.
 
 ## Deploy
 
-`npm run build` + `npm start` atrás de proxy com HTTPS, `APP_URL` e `COOKIE_SECURE=true`, banco em volume persistente e webhooks apontando para a URL pública. Este repositório não faz deploy.
+`npm run build` e `npm start` atrás de um proxy reverso com HTTPS; definir `APP_URL` com o endereço público https, manter `SELPA_DB` em volume persistente, copiar esse arquivo como backup e cadastrar as URLs de webhook nos provedores. Este repositório não publica nada.
 
 ## Licença
 
-MIT — veja `LICENSE`. English: `README.md` · Español: `README.es.md`.
+MIT — ver `LICENSE`. [English](README.md) · [Español](README.es.md)

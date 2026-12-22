@@ -2,13 +2,29 @@
 
 ## Não publicada
 
-- Refino da landing: produtos de exemplo com desenho SVG em linha próprio (saco de café, caneca, caderno pautado, vela) sobre fundo tintado da lagoa, etiquetas de preço de canto cortado sobrepostas à tábua (com furo) e segunda tábua descentrada na composição.
-- Hero em display Outfit com título maior e CTA primário "Criar loja" em ciano-etiqueta com tinta escura (AA); "Acessar loja" segue secundário. Prateleira sobe para a primeira tela em desktop e celular.
-- Títulos de seção no sistema tipográfico display; etiquetas do trilho MCP penduradas de verdade (gancho no trilho, fio e furo na etiqueta) e pedido vazio desenhado como etiqueta em branco no painel de demonstração.
-- Identidade visual aplicada: campo azul-lagoa na landing com prateleira real (tábua com sombra) e etiquetas de preço de canto cortado em ciano; fonte Outfit.
-- Trilho de ferramentas MCP interativo na landing: buscar acende o produto na prateleira, preparar monta o pedido ao lado, confirmar exige clique (selo assenta) e repetir não duplica (idempotência à vista).
-- Painel logado: trilho de ferramentas à esquerda em lagoa com ícones e rótulos, barra inferior no celular; etiquetas de canto cortado no catálogo.
-- Mobile 390: prateleira vira pilha de tábuas e o trilho vira faixa horizontal rolável logo após a prateleira.
+### Renovação da interface
+
+- Identidade nova: papel pedra, grafite e musgo escuro; Red Hat Display/Text/Mono embutidas; ícone do produto sobre base Lucide.
+- Barra superior em duas faixas com subnavegação por área, busca global e barra inferior no celular.
+- Landing nova com uma única prova interativa do fluxo de pedido, nos três idiomas.
+- Controles próprios (checkbox, número, seletor, menus, diálogos com foco preso e Esc no topo).
+
+### Funcionalidade
+
+- Recibo por pedido na tela, com cópia, impressão e e-mail; envio ao dono quando o pagamento é confirmado.
+- Confirmação manual de Pix e cancelamento de cobrança pendente.
+- Exportação dos dados da loja em JSON.
+- Situação das integrações em Ajustes.
+- Mensagens do servidor em português, inglês e espanhol.
+
+### Correções
+
+- Reabrir pedido cancelado volta a reservar o estoque (cancelar de novo devolvia em dobro).
+- Cancelar pedido pede confirmação e encerra cobranças pendentes; pedido cancelado não aceita nova cobrança.
+- Pix é recusado em loja com moeda diferente de BRL; preços no MCP saem na moeda da loja.
+- Categoria de outra loja é recusada no produto.
+- Valor digitado com separador de milhar ("1,250.00") deixa de ser lido como 1,25.
+- Cookie de sessão sai Secure quando `APP_URL` é https.
 
 ## 1.0.0 — 2026-12-12
 
