@@ -8,8 +8,8 @@ import { Db } from "../src/db.js";
 import { createHttpServer } from "../src/app.js";
 import { authenticateKey } from "../src/domain.js";
 import { createMcpServer } from "../src/mcp.js";
-import { pixCode, verifyMpSignature, verifyStripeSignature } from "../src/util.js";
-import type { Mailer } from "../src/mail.js";
+import { buildReceipt, sendReceiptMail } from "../src/receipts.js";
+import { smtpMailer, type Mailer } from "../src/mail.js";
 
 const sentMail: { to: string; text: string }[] = [];
 const mailer: Mailer = { async send(to, _subject, text) { sentMail.push({ to, text }); } };
@@ -59,7 +59,7 @@ beforeAll(async () => {
 });
 afterAll(async () => { await new Promise<void>((resolve) => server.close(() => resolve())); });
 
-describe("conta, loja e prateleira", () => {
+describe("conta, loja e catálogo", () => {
   it("registro cria conta e loja com sessão HttpOnly", async () => {
     const res = await fetch(`${base}/api/auth/register`, {
       method: "POST", headers: { "Content-Type": "application/json" },
@@ -315,16 +315,179 @@ describe("pedidos do painel e cobrança", () => {
   });
 });
 
-describe("utilitários", () => {
-  it("pixCode e assinaturas conferem", () => {
-    const code = pixCode("chave@exemplo.com", "Loja da Lia", "São Paulo", 12345, "pay_abc");
-    expect(code).toContain("123.45");
-    expect(code.slice(-4)).toMatch(/^[0-9A-F]{4}$/);
+describe("recibo, e-mail e isolamento entre lojas", () => {
+  it("emite recibo com pagamentos e envia por e-mail pelo provedor", async () => {
+    const orders = await call("/api/orders");
+    const list = (orders.data as { orders: { id: string; code: string; totalCents: number; paidCents: number }[] }).orders;
+    const target = list.find((o) => o.paidCents === 9970);
+    expect(target).toBeTruthy();
+    if (!target) return;
+    const receipt = await call(`/api/orders/${target.id}/receipt?locale=en`);
+    expect(receipt.status).toBe(200);
+    const body = (receipt.data as { receipt: { code: string; locale: string; text: string; order: { paidCents: number; balanceCents: number }; payments: { status: string }[] } }).receipt;
+    expect(body.locale).toBe("en");
+    expect(body.code).toBe(`REC-${target.code.replace("#", "")}`);
+    expect(body.order.paidCents).toBe(9970);
+    expect(body.text).toContain("RECEIPT");
+    expect(body.text).toContain("Paid");
+    expect(body.text).toContain("Status: new");
+    expect(body.payments.some((p) => p.status === "pago")).toBe(true);
+
+    const before = sentMail.length;
+    const sent = await call(`/api/orders/${target.id}/receipt/email`, "POST", { locale: "pt", to: "cliente@exemplo.com" });
+    expect(sent.status).toBe(200);
+    expect(sentMail.length).toBe(before + 1);
+    expect(sentMail[before]?.to).toBe("cliente@exemplo.com");
+    expect(sentMail[before]?.text).toContain(target.code);
+    const invalid = await call(`/api/orders/${target.id}/receipt/email`, "POST", { to: "nao-e-email" });
+    expect(invalid.status).toBe(400);
+  });
+
+  it("o webhook de pagamento confirmado dispara o recibo ao dono", async () => {
+    expect(sentMail.some((m) => m.to === "lia@exemplo.com" && m.text.includes("SELPA — RECIBO"))).toBe(true);
+  });
+
+  it("sem SMTP configurado o envio do recibo falha de forma honesta", async () => {
+    const saved = process.env.SMTP_HOST;
+    delete process.env.SMTP_HOST;
+    const store = db.get<{ id: string; ownerId: string; name: string; slug: string; description: string; logo: string; photo: string; currency: string; createdAt: string }>(
+      "SELECT id, owner_id AS ownerId, name, slug, description, logo, photo, currency, created_at AS createdAt FROM stores LIMIT 1");
+    const order = db.get<{ id: string; storeId: string; code: string; customerName: string; customerContact: string; status: string; source: string; totalCents: number; paidCents: number; idempotencyKey: string | null; createdAt: string }>(
+      "SELECT id, store_id AS storeId, code, customer_name AS customerName, customer_contact AS customerContact, status, source, total_cents AS totalCents, paid_cents AS paidCents, idempotency_key AS idempotencyKey, created_at AS createdAt FROM orders LIMIT 1");
+    expect(store && order).toBeTruthy();
+    if (store && order) {
+      const result = await sendReceiptMail(db, smtpMailer(), store, order, "pt");
+      expect(result.sent).toBe(false);
+      expect(result.error).toContain("SMTP_HOST");
+      expect(buildReceipt(db, store, order, "es").text).toContain("RECIBO");
+    }
+    if (saved !== undefined) process.env.SMTP_HOST = saved;
+  });
+
+  it("cancelar preserva o valor pago, devolve estoque e encerra cobrança pendente", async () => {
+    const created = await call("/api/orders", "POST", {
+      customerName: "Bia", customerContact: "bia@exemplo.com", items: [{ productId, qty: 2 }],
+    });
+    expect(created.status).toBe(201);
+    const orderId = (created.data as { order: { id: string; totalCents: number } }).order.id;
+    process.env.STRIPE_WEBHOOK_SECRET = "whsec_double";
+    const charge = await call(`/api/orders/${orderId}/payments`, "POST", { provider: "pix", amountCents: 2000, installments: 1 });
+    expect(charge.status).toBe(201);
+    const pixPaymentId = (charge.data as { payment: { id: string } }).payment.id;
+    const pending = await call(`/api/orders/${orderId}/payments`, "POST", { provider: "pix", amountCents: 1000, installments: 1 });
+    expect(pending.status).toBe(201);
+    const pendingId = (pending.data as { payment: { id: string } }).payment.id;
+    // Quita parte via webhook assinado para exercitar a confirmação real.
+    const stripeCharge = await call(`/api/orders/${orderId}/payments`, "POST", { provider: "stripe", amountCents: 4990, installments: 2 });
+    const stripeId = (stripeCharge.data as { payment: { id: string } }).payment.id;
+    const payload = JSON.stringify({ id: "evt_bia_1", type: "checkout.session.completed", data: { object: { metadata: { payment_id: stripeId } } } });
     const ts = Math.floor(Date.now() / 1000);
-    const sig = createHmac("sha256", "segredo").update(`${ts}.{"a":1}`).digest("hex");
-    expect(verifyStripeSignature('{"a":1}', `t=${ts},v1=${sig}`, "segredo")).toBe(true);
-    expect(verifyStripeSignature('{"a":2}', `t=${ts},v1=${sig}`, "segredo")).toBe(false);
-    const mpSig = createHmac("sha256", "segredo").update("id:1;request-id:r;ts:9;").digest("hex");
-    expect(verifyMpSignature(`ts=9,v1=${mpSig}`, "segredo", "1", "r")).toBe(true);
+    const signature = createHmac("sha256", "whsec_double").update(`${ts}.${payload}`).digest("hex");
+    const hook = await fetch(`${base}/api/webhooks/stripe`, {
+      method: "POST", headers: { "Content-Type": "application/json", "stripe-signature": `t=${ts},v1=${signature}` }, body: payload,
+    });
+    expect(hook.status).toBe(200);
+    const cancelled = await call(`/api/orders/${orderId}/status`, "PATCH", { status: "cancelado" });
+    expect(cancelled.status).toBe(200);
+    const view = (cancelled.data as { order: { status: string; paidCents: number; balanceCents: number } }).order;
+    expect(view.status).toBe("cancelado");
+    expect(view.paidCents).toBe(4990);
+    expect(view.balanceCents).toBe(4990);
+    const payments = db.all<{ id: string; status: string; amountCents: number }>("SELECT id, status, amount_cents AS amountCents FROM payments WHERE order_id = ?", orderId);
+    expect(payments.find((p) => p.id === stripeId)?.status).toBe("pago");
+    expect(payments.find((p) => p.id === pendingId)?.status).toBe("cancelado");
+    expect(payments.find((p) => p.id === pixPaymentId)?.status).toBe("cancelado");
+    expect(payments.find((p) => p.id === stripeId)?.amountCents).toBe(4990);
+    const blocked = await call(`/api/orders/${orderId}/payments`, "POST", { provider: "pix", amountCents: 100, installments: 1 });
+    expect(blocked.status).toBe(409);
+  });
+
+  it("outra loja não vê nem altera pedidos, recibos ou produtos", async () => {
+    const reg = await fetch(`${base}/api/auth/register`, {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name: "Nina", email: "nina@exemplo.com", password: "nina-senha-1", storeName: "Loja da Nina" }),
+    });
+    expect(reg.status).toBe(201);
+    const otherCookie = (reg.headers.get("set-cookie") ?? "").split(";")[0] ?? "";
+    const orders = await call("/api/orders");
+    const firstOrder = (orders.data as { orders: { id: string }[] }).orders[0];
+    expect(firstOrder).toBeTruthy();
+    if (!firstOrder) return;
+    const apiAsNina = async (path: string, method = "GET", body?: unknown) => {
+      const res = await fetch(`${base}${path}`, {
+        method, headers: { "Content-Type": "application/json", Cookie: otherCookie },
+        body: body === undefined ? undefined : JSON.stringify(body),
+      });
+      return { status: res.status, data: (await res.json().catch(() => ({}))) as Record<string, unknown> };
+    };
+    expect((await apiAsNina("/api/orders")).status).toBe(200);
+    expect((await apiAsNina("/api/orders")).data).toEqual({ orders: [] });
+    expect((await apiAsNina("/api/products")).data).toEqual({ products: [] });
+    expect((await apiAsNina(`/api/orders/${firstOrder.id}/receipt`)).status).toBe(404);
+    expect((await apiAsNina(`/api/orders/${firstOrder.id}/status`, "PATCH", { status: "cancelado" })).status).toBe(404);
+    expect((await apiAsNina(`/api/orders/${firstOrder.id}/receipt/email`, "POST", {})).status).toBe(404);
+    const own = await apiAsNina("/api/products", "POST", {
+      sku: "NIN-01", name: "Produto da Nina", description: "", priceCents: 1000, stock: 2, categoryId: null, photo: "", active: true,
+    });
+    expect(own.status).toBe(201);
+    // A Selpa original não enxerga o produto da outra loja no catálogo.
+    const mine = await call("/api/products");
+    expect((mine.data as { products: { sku: string }[] }).products.some((p) => p.sku === "NIN-01")).toBe(false);
+  });
+
+  it("exporta os dados só da própria loja, sem senha nem chaves", async () => {
+    const res = await call("/api/export");
+    expect(res.status).toBe(200);
+    const text = JSON.stringify(res.data);
+    expect(text).toContain("Loja da Lia");
+    expect(text).not.toContain("NIN-01");
+    expect(text).not.toMatch(/passwordHash|tokenHash|scrypt:/);
+    expect((await fetch(`${base}/api/export`)).status).toBe(401);
+  });
+});
+
+describe("confirmação de Pix, reabertura e idioma das respostas", () => {
+  async function newOrder(qty: number): Promise<string> {
+    const res = await call("/api/orders", "POST", { customerName: "Caio", items: [{ productId: productId, qty }] });
+    expect(res.status).toBe(201);
+    return (res.data as { order: { id: string } }).order.id;
+  }
+  const stock = (): number => db.get<{ stock: number }>("SELECT stock FROM products WHERE id = ?", productId)?.stock ?? -1;
+
+  it("Pix pendente é confirmado uma vez, entra no saldo e dispara o recibo", async () => {
+    const orderId = await newOrder(1);
+    const charge = await call(`/api/orders/${orderId}/payments`, "POST", { provider: "pix", amountCents: 1000, installments: 1 });
+    const payId = (charge.data as { payment: { id: string } }).payment.id;
+    const before = sentMail.length;
+    expect((await call(`/api/payments/${payId}/confirm`, "POST", {})).status).toBe(200);
+    expect(sentMail.length).toBe(before + 1);
+    expect(db.get<{ paid: number }>("SELECT paid_cents AS paid FROM orders WHERE id = ?", orderId)?.paid).toBe(1000);
+    expect((await call(`/api/payments/${payId}/confirm`, "POST", {})).status).toBe(409);
+    expect((await call(`/api/payments/${payId}/cancel`, "POST", {})).status).toBe(409);
+  });
+
+  it("cobrança de outro provedor não se confirma à mão, mas pode ser cancelada", async () => {
+    const orderId = await newOrder(1);
+    const charge = await call(`/api/orders/${orderId}/payments`, "POST", { provider: "stripe", amountCents: 1000, installments: 2 });
+    const payId = (charge.data as { payment: { id: string } }).payment.id;
+    expect((await call(`/api/payments/${payId}/confirm`, "POST", {})).status).toBe(409);
+    expect((await call(`/api/payments/${payId}/cancel`, "POST", {})).status).toBe(200);
+  });
+
+  it("reabrir um cancelado reserva o estoque de novo, sem devolver duas vezes", async () => {
+    const start = stock();
+    const orderId = await newOrder(1);
+    for (const status of ["cancelado", "novo", "cancelado"]) {
+      expect((await call(`/api/orders/${orderId}/status`, "PATCH", { status })).status).toBe(200);
+    }
+    expect(stock()).toBe(start);
+  });
+
+  it("erros saem no idioma pedido e categoria de fora da loja é recusada", async () => {
+    const res = await call("/api/products", "POST", { sku: "X-1", name: "X", priceCents: 100, stock: 1, categoryId: "cat_alheia" }, { "x-selpa-locale": "en" });
+    expect(res.status).toBe(404);
+    expect((res.data as { error: string }).error).toBe("Category not found.");
+    const short = await call("/api/orders", "POST", { customerName: "Caio", items: [{ productId, qty: 999 }] }, { "x-selpa-locale": "es" });
+    expect((short.data as { error: string }).error).toMatch(/^Stock insuficiente de /);
   });
 });

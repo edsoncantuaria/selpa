@@ -21,13 +21,14 @@ export async function createPayment(
   db: Db, store: Store, order: Order, provider: string,
   amountCents: number, installments: number, env: PaymentEnv, fetchFn: FetchFn,
 ): Promise<Payment> {
+  if (order.status === "cancelado") throw new HttpError(409, "Pedido cancelado não aceita nova cobrança.");
   if (!Number.isInteger(installments) || installments < 1 || installments > 12) {
     throw new HttpError(400, "Parcelamento de 1 a 12 vezes.");
   }
   const balance = order.totalCents - order.paidCents;
   if (balance <= 0) throw new HttpError(409, "Este pedido já está quitado.");
   if (!Number.isInteger(amountCents) || amountCents < 100 || amountCents > balance) {
-    throw new HttpError(400, "O valor precisa ser de pelo menos R$ 1,00 e no máximo o saldo do pedido. Pagar uma parte agora é permitido.");
+    throw new HttpError(400, "O valor precisa ser de pelo menos 1,00 na moeda da loja e no máximo o saldo do pedido. Cobrança parcial permitida.");
   }
   const payment: Payment = {
     id: id("pay"), orderId: order.id, storeId: store.id, provider,
@@ -35,6 +36,7 @@ export async function createPayment(
     externalId: "", createdAt: nowIso(),
   };
   if (provider === "pix") {
+    if (store.currency !== "BRL") throw new HttpError(409, "Pix cobra apenas em BRL. Escolha outra forma de cobrança.");
     if (!env.pixKey) throw new HttpError(503, "Pix ainda não configurado: defina PIX_KEY no servidor.");
     payment.pixCode = pixCode(env.pixKey, store.name, env.pixCity ?? "SAO PAULO", amountCents, payment.id);
   } else if (provider === "stripe") {
@@ -92,12 +94,36 @@ export function markPaymentPaid(db: Db, paymentId: string): boolean {
     "SELECT id, order_id AS orderId, store_id AS storeId, provider, amount_cents AS amountCents, installments, status, checkout_url AS checkoutUrl, pix_code AS pixCode, external_id AS externalId, created_at AS createdAt FROM payments WHERE id = ?",
     paymentId,
   );
-  if (!payment || payment.status === "pago") return false;
+  if (!payment || payment.status !== "pendente") return false;
   db.tx(() => {
     db.run("UPDATE payments SET status = 'pago' WHERE id = ?", payment.id);
     db.run("UPDATE orders SET paid_cents = paid_cents + ? WHERE id = ?", payment.amountCents, payment.orderId);
   });
   return true;
+}
+
+function pendingPayment(db: Db, storeId: string, paymentId: string): { provider: string; amountCents: number; orderId: string } {
+  const payment = db.get<{ provider: string; amountCents: number; orderId: string; status: string }>(
+    "SELECT provider, amount_cents AS amountCents, order_id AS orderId, status FROM payments WHERE id = ? AND store_id = ?",
+    paymentId, storeId,
+  );
+  if (!payment) throw new HttpError(404, "Cobrança não encontrada.");
+  if (payment.status !== "pendente") throw new HttpError(409, "Esta cobrança não está mais pendente.");
+  return payment;
+}
+
+/** Confirmação manual, só para Pix: os demais provedores confirmam por webhook assinado. */
+export function confirmPix(db: Db, storeId: string, paymentId: string): void {
+  const payment = pendingPayment(db, storeId, paymentId);
+  if (payment.provider !== "pix") throw new HttpError(409, "Só cobranças Pix são confirmadas manualmente.");
+  const order = db.get<{ balance: number }>("SELECT total_cents - paid_cents AS balance FROM orders WHERE id = ?", payment.orderId);
+  if (!order || payment.amountCents > order.balance) throw new HttpError(409, "O valor passa do saldo do pedido. Cancele esta cobrança.");
+  markPaymentPaid(db, paymentId);
+}
+
+export function cancelPayment(db: Db, storeId: string, paymentId: string): void {
+  pendingPayment(db, storeId, paymentId);
+  db.run("UPDATE payments SET status = 'cancelado' WHERE id = ?", paymentId);
 }
 
 export function recordWebhook(db: Db, provider: string, eventId: string): boolean {

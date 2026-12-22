@@ -11,13 +11,13 @@ export interface PreparedOrder {
   totalCents: number;
 }
 
-export function productView(db: Db, p: Product): Record<string, unknown> {
+export function productView(db: Db, p: Product, currency = "BRL"): Record<string, unknown> {
   const cat = p.categoryId
     ? db.get<{ name: string }>("SELECT name FROM categories WHERE id = ?", p.categoryId)
     : undefined;
   return {
     id: p.id, sku: p.sku, name: p.name, description: p.description,
-    priceCents: p.priceCents, price: money(p.priceCents), stock: p.stock,
+    priceCents: p.priceCents, price: money(p.priceCents, currency), stock: p.stock,
     inStock: p.stock > 0, category: cat?.name ?? null, categoryId: p.categoryId,
     photo: p.photo, active: p.active === 1,
   };
@@ -61,7 +61,7 @@ export function prepareOrder(db: Db, storeId: string, customerName: string, cust
   let totalCents = 0;
   for (const [ref, qty] of merged) {
     const product = findProduct(db, storeId, ref);
-    if (!product || product.active !== 1) throw new HttpError(404, `Produto ${ref} não encontrado na prateleira.`);
+    if (!product || product.active !== 1) throw new HttpError(404, `Produto ${ref} não encontrado no catálogo.`);
     if (product.stock < qty) throw new HttpError(409, `Estoque insuficiente de ${product.name}: restam ${product.stock}.`);
     preparedLines.push({ productId: product.id, sku: product.sku, name: product.name, qty, unitCents: product.priceCents });
     totalCents += qty * product.priceCents;
@@ -69,12 +69,16 @@ export function prepareOrder(db: Db, storeId: string, customerName: string, cust
   return { customerName: customerName.trim(), customerContact: customerContact.trim(), lines: preparedLines, totalCents };
 }
 
+export function findOrderByKey(db: Db, storeId: string, idempotencyKey: string): Order | undefined {
+  return db.get<Order>(
+    "SELECT id, store_id AS storeId, code, customer_name AS customerName, customer_contact AS customerContact, status, source, total_cents AS totalCents, paid_cents AS paidCents, idempotency_key AS idempotencyKey, created_at AS createdAt FROM orders WHERE store_id = ? AND idempotency_key = ?",
+    storeId, idempotencyKey,
+  );
+}
+
 export function createOrder(db: Db, store: Store, prepared: PreparedOrder, source: string, idempotencyKey: string | null): Order {
   if (idempotencyKey) {
-    const existing = db.get<Order>(
-      "SELECT id, store_id AS storeId, code, customer_name AS customerName, customer_contact AS customerContact, status, source, total_cents AS totalCents, paid_cents AS paidCents, idempotency_key AS idempotencyKey, created_at AS createdAt FROM orders WHERE store_id = ? AND idempotency_key = ?",
-      store.id, idempotencyKey,
-    );
+    const existing = findOrderByKey(db, store.id, idempotencyKey);
     if (existing) return existing;
   }
   return db.tx(() => {
@@ -104,7 +108,7 @@ export function createOrder(db: Db, store: Store, prepared: PreparedOrder, sourc
   });
 }
 
-export function orderView(db: Db, order: Order): Record<string, unknown> {
+export function orderView(db: Db, order: Order, currency = "BRL"): Record<string, unknown> {
   const items = db.all<OrderItem>(
     "SELECT id, order_id AS orderId, product_id AS productId, name, sku, qty, unit_cents AS unitCents FROM order_items WHERE order_id = ?",
     order.id,
@@ -112,7 +116,7 @@ export function orderView(db: Db, order: Order): Record<string, unknown> {
   return {
     id: order.id, code: order.code, customerName: order.customerName,
     customerContact: order.customerContact, status: order.status, source: order.source,
-    totalCents: order.totalCents, total: money(order.totalCents),
+    totalCents: order.totalCents, total: money(order.totalCents, currency),
     paidCents: order.paidCents, balanceCents: order.totalCents - order.paidCents,
     createdAt: order.createdAt,
     items: items.map((i) => ({ ...i, subtotalCents: i.qty * i.unitCents })),
@@ -140,12 +144,22 @@ export function setOrderStatus(db: Db, storeId: string, orderId: string, status:
   const order = getOrder(db, storeId, orderId);
   if (!order) throw new HttpError(404, "Pedido não encontrado.");
   db.tx(() => {
+    const items = db.all<OrderItem>(
+      "SELECT id, order_id AS orderId, product_id AS productId, name, sku, qty, unit_cents AS unitCents FROM order_items WHERE order_id = ?",
+      order.id,
+    );
+    // Reabrir um cancelado reserva o estoque de novo, para não devolver duas vezes.
+    if (order.status === "cancelado" && status !== "cancelado") {
+      for (const item of items) {
+        const product = findProduct(db, storeId, item.productId);
+        if (!product || product.stock < item.qty) throw new HttpError(409, `Estoque insuficiente de ${item.name}.`);
+        db.run("UPDATE products SET stock = stock - ? WHERE id = ?", item.qty, item.productId);
+      }
+    }
     if (status === "cancelado" && order.status !== "cancelado") {
-      const items = db.all<OrderItem>(
-        "SELECT id, order_id AS orderId, product_id AS productId, name, sku, qty, unit_cents AS unitCents FROM order_items WHERE order_id = ?",
-        order.id,
-      );
       for (const item of items) db.run("UPDATE products SET stock = stock + ? WHERE id = ?", item.qty, item.productId);
+      // Cancelar o pedido encerra cobranças ainda pendentes e preserva as já pagas.
+      db.run("UPDATE payments SET status = 'cancelado' WHERE order_id = ? AND status = 'pendente'", order.id);
     }
     db.run("UPDATE orders SET status = ? WHERE id = ?", status, order.id);
   });
