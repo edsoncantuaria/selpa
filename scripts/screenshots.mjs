@@ -48,6 +48,7 @@ try {
     };
     await page.goto(BASE);
     await shot("landing-inicial");
+    if (width === 390) await page.screenshot({ path: "capturas/landing-390.png" });
     await page.getByRole("button", { name: /Preparar pedido/ }).click();
     await page.getByRole("button", { name: /Confirmar pedido/ }).click();
     await shot("landing-completa", { fullPage: true });
