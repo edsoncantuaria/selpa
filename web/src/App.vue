@@ -1,32 +1,111 @@
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref } from "vue";
-import { api, type StoreInfo, type ToastAction } from "./api";
-import { messages, localeTag, type Locale } from "./i18n";
+import { computed, onMounted, onUnmounted, ref } from "vue";
+import { Check, ChevronDown, ClipboardList, LogOut, Package, Plug, Plus, Search, Settings } from "lucide-vue-next";
+import { api, money, type Order, type Product, type StoreInfo, type ToastAction } from "./api";
+import { localeTag, messages, type Locale } from "./i18n";
+import { orderStatusLabel } from "./labels";
 import Landing from "./components/Landing.vue";
-import PanelCatalog from "./components/PanelCatalog.vue";
-import PanelOrders from "./components/PanelOrders.vue";
-import PanelMcp from "./components/PanelMcp.vue";
-import PanelStore from "./components/PanelStore.vue";
+import PanelCatalog, { type CatalogView } from "./components/PanelCatalog.vue";
+import PanelOrders, { type OrdersView } from "./components/PanelOrders.vue";
+import PanelMcp, { type McpSub } from "./components/PanelMcp.vue";
+import PanelStore, { type StoreSub } from "./components/PanelStore.vue";
 import LangSwitch from "./components/LangSwitch.vue";
+import SelpaIcon from "./components/SelpaIcon.vue";
+import AuthScreen from "./components/AuthScreen.vue";
+import SearchPalette from "./components/SearchPalette.vue";
 
 type View = "landing" | "login" | "register" | "forgot" | "reset" | "panel";
-type Tab = "catalog" | "orders" | "mcp" | "store";
+type Area = "catalog" | "orders" | "mcp" | "store";
 
-const locale = ref<Locale>((localStorage.getItem("selpa-locale") as Locale) || "pt");
+const areaIcons = { catalog: Package, orders: ClipboardList, mcp: Plug, store: Settings } as const;
+const locales: Locale[] = ["en", "pt", "es"];
+
+const storedLocale = localStorage.getItem("selpa-locale") as Locale | null;
+const locale = ref<Locale>(storedLocale && locales.includes(storedLocale) ? storedLocale : "en");
 const t = computed(() => messages[locale.value]);
 const view = ref<View>("landing");
-const tab = ref<Tab>("catalog");
-const catalogQuickFilter = ref<"all" | "lowStock">("all");
-const ordersQuickFilter = ref<"all" | "open">("all");
+const area = ref<Area>("catalog");
+const catalogView = ref<CatalogView>("all");
+const ordersView = ref<OrdersView>("all");
+const mcpSub = ref<McpSub>("keys");
+const storeSub = ref<StoreSub>("profile");
+const catalogSearch = ref("");
+const ordersSearch = ref("");
 const store = ref<StoreInfo | null>(null);
 const ownerName = ref("");
-const error = ref("");
-const notice = ref("");
 const toast = ref<{ msg: string; action?: ToastAction } | null>(null);
 let toastTimer: ReturnType<typeof setTimeout> | null = null;
 const summary = ref({ products: 0, lowStock: 0, openOrders: 0, mcpCalls: 0 });
-const auth = reactive({ name: "", email: "", password: "", storeName: "" });
 const resetToken = ref(new URLSearchParams(location.search).get("reset") ?? "");
+const userMenuOpen = ref(false);
+const searchOpen = ref(false);
+const searchProductsList = ref<Product[]>([]);
+const searchOrdersList = ref<Order[]>([]);
+const catalogRef = ref<{ openNew: () => void } | null>(null);
+const ordersRef = ref<{ openNew: () => void } | null>(null);
+const mcpRef = ref<{ openForm: () => void } | null>(null);
+const storeRef = ref<{ save: () => Promise<void> } | null>(null);
+
+const areas = computed<{ id: Area; label: string }[]>(() => [
+  { id: "catalog", label: t.value.navCatalog },
+  { id: "orders", label: t.value.navOrders },
+  { id: "mcp", label: t.value.navMcp },
+  { id: "store", label: t.value.navStore },
+]);
+const ownerInitials = computed(() => {
+  const parts = ownerName.value.trim().split(/\s+/).filter(Boolean);
+  return (parts.slice(0, 2).map((p) => p[0]?.toUpperCase() ?? "").join("") || "S").slice(0, 2);
+});
+const areaTitle = computed(() => {
+  if (area.value === "catalog") return t.value.catalogTitle;
+  if (area.value === "orders") return t.value.ordersTitle;
+  if (area.value === "mcp") return t.value.mcpTitle;
+  return t.value.storeTitle;
+});
+const areaSub = computed(() => {
+  if (area.value === "catalog") return t.value.catalogSub;
+  if (area.value === "orders") return t.value.ordersSub;
+  if (area.value === "mcp") return t.value.mcpSub;
+  return t.value.storeSub;
+});
+
+interface SubItem { id: string; label: string; active: boolean; select: () => void }
+const currentSubnav = computed<SubItem[]>(() => {
+  if (area.value === "catalog") {
+    return [
+      { id: "all", label: t.value.subCatalogAll, active: catalogView.value === "all", select: () => { catalogView.value = "all"; } },
+      { id: "low", label: t.value.subCatalogLow, active: catalogView.value === "low", select: () => { catalogView.value = "low"; } },
+      { id: "out", label: t.value.subCatalogOut, active: catalogView.value === "out", select: () => { catalogView.value = "out"; } },
+      { id: "inactive", label: t.value.subCatalogInactive, active: catalogView.value === "inactive", select: () => { catalogView.value = "inactive"; } },
+    ];
+  }
+  if (area.value === "orders") {
+    return [
+      { id: "all", label: t.value.subOrdersAll, active: ordersView.value === "all", select: () => { ordersView.value = "all"; } },
+      { id: "open", label: t.value.subOrdersOpen, active: ordersView.value === "open", select: () => { ordersView.value = "open"; } },
+      { id: "delivered", label: t.value.subOrdersDelivered, active: ordersView.value === "delivered", select: () => { ordersView.value = "delivered"; } },
+      { id: "cancelled", label: t.value.subOrdersCancelled, active: ordersView.value === "cancelled", select: () => { ordersView.value = "cancelled"; } },
+    ];
+  }
+  if (area.value === "mcp") {
+    return [
+      { id: "keys", label: t.value.subMcpKeys, active: mcpSub.value === "keys", select: () => { mcpSub.value = "keys"; } },
+      { id: "catalog", label: t.value.subMcpCatalog, active: mcpSub.value === "catalog", select: () => { mcpSub.value = "catalog"; } },
+      { id: "audit", label: t.value.subMcpAudit, active: mcpSub.value === "audit", select: () => { mcpSub.value = "audit"; } },
+    ];
+  }
+  return [
+    { id: "profile", label: t.value.subStoreProfile, active: storeSub.value === "profile", select: () => { storeSub.value = "profile"; } },
+    { id: "integrations", label: t.value.subStoreIntegrations, active: storeSub.value === "integrations", select: () => { storeSub.value = "integrations"; } },
+  ];
+});
+const primaryCta = computed<{ label: string; run: () => void } | null>(() => {
+  if (area.value === "catalog") return { label: t.value.addProduct, run: () => catalogRef.value?.openNew() };
+  if (area.value === "orders") return { label: t.value.newOrder, run: () => ordersRef.value?.openNew() };
+  if (area.value === "mcp") return { label: t.value.newKey, run: () => mcpRef.value?.openForm() };
+  if (storeSub.value === "profile") return { label: t.value.saveStore, run: () => void storeRef.value?.save() };
+  return null;
+});
 
 function setLocale(next: Locale): void {
   locale.value = next;
@@ -47,11 +126,27 @@ function runToastAction(): void {
 async function loadSummary(): Promise<void> {
   try { summary.value = await api("/api/summary"); } catch { /* resumo é apoio */ }
 }
+async function loadSearchIndex(): Promise<void> {
+  try {
+    const [p, o] = await Promise.all([
+      api<{ products: Product[] }>("/api/products"),
+      api<{ orders: Order[] }>("/api/orders"),
+    ]);
+    searchProductsList.value = p.products;
+    searchOrdersList.value = o.orders;
+  } catch { /* índice de busca é apoio */ }
+}
+function onChanged(): void {
+  void loadSummary();
+  void loadSearchIndex();
+}
 async function enterPanel(): Promise<void> {
   view.value = "panel";
-  await loadSummary();
+  await Promise.all([loadSummary(), loadSearchIndex()]);
 }
 onMounted(async () => {
+  document.documentElement.lang = localeTag[locale.value];
+  window.addEventListener("keydown", onGlobalKey);
   if (resetToken.value) { view.value = "reset"; return; }
   if (!localStorage.getItem("selpa-session")) return;
   try {
@@ -60,59 +155,100 @@ onMounted(async () => {
     await enterPanel();
   } catch { localStorage.removeItem("selpa-session"); view.value = "landing"; }
 });
+onUnmounted(() => window.removeEventListener("keydown", onGlobalKey));
 
-async function submitAuth(): Promise<void> {
-  error.value = "";
-  try {
-    const path = view.value === "register" ? "/api/auth/register" : "/api/auth/login";
-    const data = await api<{ owner: { name: string }; store: StoreInfo }>(path, {
-      method: "POST", body: JSON.stringify(auth),
-    });
-    ownerName.value = data.owner.name; store.value = data.store;
-    localStorage.setItem("selpa-session", "1");
-    await enterPanel();
-  } catch (err) { error.value = err instanceof Error ? err.message : ""; }
+function onGlobalKey(event: KeyboardEvent): void {
+  if (view.value !== "panel" || event.altKey || document.querySelector('[aria-modal="true"]')) return;
+  const target = event.target as HTMLElement | null;
+  const typing = Boolean(target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.isContentEditable));
+  if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
+    event.preventDefault();
+    openSearch();
+    return;
+  }
+  if (event.key === "/" && !typing && !event.ctrlKey && !event.metaKey) {
+    event.preventDefault();
+    openSearch();
+  }
 }
-async function submitForgot(): Promise<void> {
-  error.value = ""; notice.value = "";
-  try {
-    const data = await api<{ message: string }>("/api/auth/forgot", {
-      method: "POST", body: JSON.stringify({ email: auth.email }),
-    });
-    notice.value = data.message;
-  } catch (err) { error.value = err instanceof Error ? err.message : ""; }
+function openSearch(): void {
+  searchOpen.value = true;
 }
-async function submitReset(): Promise<void> {
-  error.value = "";
-  try {
-    await api("/api/auth/reset", { method: "POST", body: JSON.stringify({ token: resetToken.value, password: auth.password }) });
-    history.replaceState(null, "", "/");
-    view.value = "login";
-    notify(t.value.save);
-  } catch (err) { error.value = err instanceof Error ? err.message : ""; }
+function closeSearch(): void {
+  searchOpen.value = false;
+}
+
+function openAuth(next: View): void {
+  view.value = next;
+}
+async function onEntered(data: { owner: { name: string }; store: StoreInfo }): Promise<void> {
+  ownerName.value = data.owner.name; store.value = data.store;
+  localStorage.setItem("selpa-session", "1");
+  await enterPanel();
+}
+function onResetDone(): void {
+  history.replaceState(null, "", "/");
+  view.value = "login";
+  notify(t.value.resetDone);
 }
 async function logout(): Promise<void> {
-  await api("/api/auth/logout", { method: "POST", body: "{}" });
+  userMenuOpen.value = false;
+  try { await api("/api/auth/logout", { method: "POST", body: "{}" }); } catch { /* sessão local encerrada de todo modo */ }
   store.value = null; localStorage.removeItem("selpa-session"); view.value = "landing";
 }
-function goTab(next: Tab): void { tab.value = next; void loadSummary(); }
+function goArea(next: Area): void {
+  area.value = next;
+  userMenuOpen.value = false;
+  void loadSummary();
+}
+function openStoreFromMenu(): void {
+  area.value = "store";
+  storeSub.value = "profile";
+  userMenuOpen.value = false;
+}
+function runCta(): void {
+  primaryCta.value?.run();
+}
 function toggleLowStockAlert(): void {
-  if (tab.value === "catalog" && catalogQuickFilter.value === "lowStock") {
-    catalogQuickFilter.value = "all";
+  if (area.value === "catalog" && catalogView.value === "low") {
+    catalogView.value = "all";
   } else {
-    catalogQuickFilter.value = "lowStock";
-    tab.value = "catalog";
+    catalogView.value = "low";
+    area.value = "catalog";
     void loadSummary();
   }
 }
 function toggleOpenOrdersAlert(): void {
-  if (tab.value === "orders" && ordersQuickFilter.value === "open") {
-    ordersQuickFilter.value = "all";
+  if (area.value === "orders" && ordersView.value === "open") {
+    ordersView.value = "all";
   } else {
-    ordersQuickFilter.value = "open";
-    tab.value = "orders";
+    ordersView.value = "open";
+    area.value = "orders";
     void loadSummary();
   }
+}
+const statusLabel = (status: string): string => orderStatusLabel(t.value, status);
+function selectArea(next: Area): void {
+  area.value = next;
+  closeSearch();
+  void loadSummary();
+}
+function selectProduct(product: Product): void {
+  catalogSearch.value = product.sku;
+  catalogView.value = "all";
+  area.value = "catalog";
+  closeSearch();
+  void loadSummary();
+}
+function selectOrder(order: Order): void {
+  ordersSearch.value = order.code;
+  ordersView.value = "all";
+  area.value = "orders";
+  closeSearch();
+  void loadSummary();
+}
+function formatMoney(cents: number): string {
+  return money(cents, store.value?.currency ?? "BRL", localeTag[locale.value]);
 }
 </script>
 
@@ -121,76 +257,114 @@ function toggleOpenOrdersAlert(): void {
     v-if="view === 'landing'"
     :t="t"
     :locale="locale"
-    @abrir="view = $event"
+    @abrir="openAuth"
     @set-locale="setLocale"
   />
 
-  <div v-else-if="view !== 'panel'" class="auth">
-    <div class="auth-caixa">
-      <div class="logo"><span class="logo-mark">S</span> Selpa</div>
-      <h1>{{ view === "register" ? t.register : view === "forgot" ? t.forgot : view === "reset" ? t.resetTitle : t.login }}</h1>
-      <div v-if="error" class="erro-box" role="alert">{{ error }}</div>
-      <div v-if="notice" class="popover" role="status">{{ notice }}</div>
-      <form @submit.prevent="view === 'forgot' ? submitForgot() : view === 'reset' ? submitReset() : submitAuth()">
-        <label v-if="view === 'register'" class="campo"><span>{{ t.name }}</span><input v-model="auth.name" type="text" autocomplete="name" required /></label>
-        <label v-if="view === 'register'" class="campo"><span>{{ t.storeName }}</span><input v-model="auth.storeName" type="text" required /></label>
-        <label v-if="view !== 'reset'" class="campo"><span>{{ t.email }}</span><input v-model="auth.email" type="email" autocomplete="email" required /></label>
-        <label v-if="view !== 'forgot'" class="campo"><span>{{ view === "reset" ? t.newPassword : t.password }}</span>
-          <input v-model="auth.password" type="password" :autocomplete="view === 'login' ? 'current-password' : 'new-password'" required /></label>
-        <button class="btn btn-acao" style="width:100%" type="submit">
-          {{ view === "register" ? t.register : view === "forgot" ? t.forgotSend : view === "reset" ? t.resetSave : t.login }}
-        </button>
-      </form>
-      <div style="display:flex; gap:10px; flex-wrap:wrap; margin-top:16px">
-        <button v-if="view === 'login'" class="btn btn-vazado btn-pequeno" @click="view = 'register'">{{ t.register }}</button>
-        <button v-if="view === 'login'" class="btn btn-vazado btn-pequeno" @click="view = 'forgot'">{{ t.forgot }}</button>
-        <button class="btn btn-vazado btn-pequeno" @click="view = 'landing'">{{ t.back }}</button>
-      </div>
-    </div>
-  </div>
+  <AuthScreen
+    v-else-if="view !== 'panel'"
+    :view="view"
+    :t="t"
+    :locale="locale"
+    :reset-token="resetToken"
+    @open="view = $event"
+    @back="view = 'landing'"
+    @set-locale="setLocale"
+    @entered="onEntered"
+    @reset-done="onResetDone"
+  />
 
   <div v-else-if="store" class="painel">
-    <nav class="trilho" :aria-label="t.mcpTitle">
-      <span class="logo-mark">S</span>
-      <button :aria-current="tab === 'catalog' ? 'page' : undefined" @click="goTab('catalog')">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18" /><path d="M3 12h18" /><path d="M3 19h18" /><rect x="6" y="7" width="6" height="4.5" rx="1" /><rect x="14" y="14.5" width="5" height="4.5" rx="1" /></svg>
-        <span>{{ t.navCatalog }}</span>
+    <header class="topbar">
+      <button type="button" class="marca-propria" @click="goArea('catalog')">
+        <SelpaIcon :size="28" />
+        <span class="marca-texto"><strong>Selpa</strong><small>{{ store.name }}</small></span>
       </button>
-      <button :aria-current="tab === 'orders' ? 'page' : undefined" @click="goTab('orders')">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2" /><path d="M9 8h6M9 12h6M9 16h4" /></svg>
-        <span>{{ t.navOrders }}</span>
-      </button>
-      <button :aria-current="tab === 'mcp' ? 'page' : undefined" @click="goTab('mcp')">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3v4M15 3v4" /><path d="M7 7h10v4a5 5 0 0 1-10 0z" /><path d="M12 16v5" /></svg>
-        <span>{{ t.navMcp }}</span>
-      </button>
-      <button :aria-current="tab === 'store' ? 'page' : undefined" @click="goTab('store')">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9 5.5 4h13L20 9" /><path d="M4.5 9a2.5 2.5 0 0 0 5 0 2.5 2.5 0 0 0 5 0 2.5 2.5 0 0 0 5 0" /><path d="M5.5 11.5V20h13v-8.5" /><path d="M10 20v-5h4v5" /></svg>
-        <span>{{ t.navStore }}</span>
-      </button>
-      <div class="spacer" />
-      <button @click="logout">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 21H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3" /><path d="M16 17l5-5-5-5" /><path d="M21 12H9" /></svg>
-        <span>{{ t.logout }}</span>
-      </button>
-    </nav>
-    <main class="conteudo">
-      <div class="topo">
-        <div class="loja-chip">
-          <img v-if="store.logo" :src="store.logo" :alt="store.name" />
-          <span>{{ store.name }}</span>
-        </div>
-        <div class="spacer" />
-        <span style="color:var(--ink-2)">{{ ownerName }}</span>
+      <nav class="nav-grupos" aria-label="Selpa">
+        <button
+          v-for="item in areas"
+          :key="item.id"
+          type="button"
+          class="nav-grupo-botao"
+          :aria-current="area === item.id ? 'page' : undefined"
+          @click="goArea(item.id)"
+        >
+          <component :is="areaIcons[item.id]" :size="16" :stroke-width="1.8" aria-hidden="true" />
+          <span>{{ item.label }}</span>
+        </button>
+      </nav>
+      <div class="topbar-acoes">
+        <button type="button" class="busca-global-btn" :aria-label="t.searchOpen" @click="openSearch()">
+          <Search :size="15" aria-hidden="true" />
+          <span class="busca-rotulo">{{ t.searchButton }}</span>
+          <kbd>/</kbd>
+        </button>
         <LangSwitch :locale="locale" @change="setLocale" />
+        <div class="usuario-wrap">
+          <button
+            type="button"
+            class="usuario-botao"
+            aria-haspopup="menu"
+            :aria-expanded="userMenuOpen"
+            :aria-label="t.accountMenu"
+            @click.stop="userMenuOpen = !userMenuOpen"
+          >
+            <span class="avatar" aria-hidden="true">{{ ownerInitials }}</span>
+            <span class="usuario-nome">{{ ownerName }}</span>
+            <ChevronDown :size="14" class="seta" :class="{ aberta: userMenuOpen }" aria-hidden="true" />
+          </button>
+          <div v-if="userMenuOpen" class="menu-fundo" aria-hidden="true" @click.stop="userMenuOpen = false" />
+          <Transition name="origin">
+            <div v-if="userMenuOpen" class="user-lista" role="menu" :aria-label="t.accountMenu" @click.stop>
+              <div class="user-cab">
+                <small>{{ t.signedInAs }}</small>
+                <strong>{{ ownerName }}</strong>
+                <span>{{ store.name }}</span>
+              </div>
+              <button type="button" role="menuitem" @click="openStoreFromMenu">
+                <Settings :size="15" aria-hidden="true" /> {{ t.navStore }}
+              </button>
+              <button type="button" role="menuitem" class="perigo" @click="logout">
+                <LogOut :size="15" aria-hidden="true" /> {{ t.logout }}
+              </button>
+            </div>
+          </Transition>
+        </div>
       </div>
+    </header>
+
+    <div class="barra-contexto">
+      <nav class="subnav" :aria-label="areaTitle">
+        <button
+          v-for="sub in currentSubnav"
+          :key="sub.id"
+          type="button"
+          :aria-current="sub.active ? 'page' : undefined"
+          @click="sub.select()"
+        >
+          {{ sub.label }}
+        </button>
+      </nav>
+      <div v-if="primaryCta" class="cta-contexto">
+        <button type="button" class="btn btn-acao" @click="runCta">
+          <component :is="area === 'store' ? Check : Plus" :size="15" aria-hidden="true" /> {{ primaryCta.label }}
+        </button>
+      </div>
+    </div>
+
+    <main class="conteudo">
+      <header class="area-topo">
+        <h1>{{ areaTitle }}</h1>
+        <p class="sub">{{ areaSub }}</p>
+      </header>
+
       <div class="resumo">
         <div class="resumo-alertas">
           <button
             v-if="summary.lowStock > 0"
             type="button"
             class="alerta-kpi aviso"
-            :aria-pressed="tab === 'catalog' && catalogQuickFilter === 'lowStock'"
+            :aria-pressed="area === 'catalog' && catalogView === 'low'"
             @click="toggleLowStockAlert"
           >
             <strong class="num">{{ summary.lowStock }}</strong>
@@ -200,7 +374,7 @@ function toggleOpenOrdersAlert(): void {
             v-if="summary.openOrders > 0"
             type="button"
             class="alerta-kpi info"
-            :aria-pressed="tab === 'orders' && ordersQuickFilter === 'open'"
+            :aria-pressed="area === 'orders' && ordersView === 'open'"
             @click="toggleOpenOrdersAlert"
           >
             <strong class="num">{{ summary.openOrders }}</strong>
@@ -211,30 +385,82 @@ function toggleOpenOrdersAlert(): void {
           {{ summary.products }} {{ t.summaryProducts }} · {{ summary.mcpCalls }} {{ t.summaryCalls }}
         </span>
       </div>
+
       <PanelCatalog
-        v-if="tab === 'catalog'"
+        v-if="area === 'catalog'"
+        ref="catalogRef"
         :t="t"
         :locale="locale"
         :store="store"
         :notify="notify"
-        :quick-filter="catalogQuickFilter"
-        @update:quick-filter="catalogQuickFilter = $event"
-        @changed="loadSummary"
+        :view="catalogView"
+        :search="catalogSearch"
+        @update:search="catalogSearch = $event"
+        @update:view="catalogView = $event"
+        @changed="onChanged"
       />
       <PanelOrders
-        v-else-if="tab === 'orders'"
+        v-else-if="area === 'orders'"
+        ref="ordersRef"
         :t="t"
         :locale="locale"
         :store="store"
         :notify="notify"
-        :quick-filter="ordersQuickFilter"
-        @update:quick-filter="ordersQuickFilter = $event"
-        @changed="loadSummary"
+        :view="ordersView"
+        :search="ordersSearch"
+        @update:search="ordersSearch = $event"
+        @update:view="ordersView = $event"
+        @changed="onChanged"
       />
-      <PanelMcp v-else-if="tab === 'mcp'" :t="t" :locale="locale" :notify="notify" @changed="loadSummary" />
-      <PanelStore v-else :t="t" :store="store" :notify="notify" @saved="store = $event" />
+      <PanelMcp
+        v-else-if="area === 'mcp'"
+        ref="mcpRef"
+        :t="t"
+        :locale="locale"
+        :notify="notify"
+        :sub="mcpSub"
+        @changed="onChanged"
+      />
+      <PanelStore
+        v-else
+        ref="storeRef"
+        :t="t"
+        :store="store"
+        :notify="notify"
+        :sub="storeSub"
+        @saved="store = $event"
+      />
     </main>
+
+    <nav class="nav-inferior" aria-label="Selpa">
+      <button
+        v-for="item in areas"
+        :key="item.id"
+        type="button"
+        :aria-current="area === item.id ? 'page' : undefined"
+        @click="goArea(item.id)"
+      >
+        <component :is="areaIcons[item.id]" :size="19" :stroke-width="1.8" aria-hidden="true" />
+        <span>{{ item.label }}</span>
+      </button>
+    </nav>
   </div>
+
+  <SearchPalette
+    v-if="searchOpen"
+    :t="t"
+    :areas="areas"
+    :icons="areaIcons"
+    :products="searchProductsList"
+    :orders="searchOrdersList"
+    :format-money="formatMoney"
+    :status-label="statusLabel"
+    @area="selectArea"
+    @product="selectProduct"
+    @order="selectOrder"
+    @close="closeSearch"
+  />
+
   <div v-if="toast" class="toast" role="status">
     <span>{{ toast.msg }}</span>
     <button v-if="toast.action" type="button" class="toast-acao" @click="runToastAction">{{ toast.action.label }}</button>

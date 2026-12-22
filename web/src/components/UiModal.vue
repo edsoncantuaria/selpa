@@ -1,21 +1,28 @@
 <script setup lang="ts">
-import { onMounted, onUnmounted } from "vue";
+import { ref } from "vue";
+import { X } from "lucide-vue-next";
+import { useDialog } from "../composables/useDialog";
 
-defineProps<{ title: string }>();
+defineProps<{ title: string; closeLabel?: string; wide?: boolean }>();
 const emit = defineEmits<{ close: [] }>();
-
-function onKeydown(event: KeyboardEvent): void {
-  if (event.key === "Escape") emit("close");
-}
-onMounted(() => window.addEventListener("keydown", onKeydown));
-onUnmounted(() => window.removeEventListener("keydown", onKeydown));
+const panel = ref<HTMLElement | null>(null);
+useDialog(panel, () => emit("close"));
 </script>
 
 <template>
-  <div class="modal-fundo" @click.self="emit('close')">
-    <div class="modal" role="dialog" aria-modal="true" :aria-label="title">
-      <h2>{{ title }}</h2>
-      <slot />
+  <Teleport to="body">
+    <div class="modal-fundo" @click.self="emit('close')">
+      <div ref="panel" class="modal" :class="{ 'modal-largo': wide }" role="dialog" aria-modal="true" :aria-label="title">
+        <header class="modal-topo">
+          <h2>{{ title }}</h2>
+          <button type="button" class="btn-icone" :aria-label="closeLabel ?? 'Close'" @click="emit('close')">
+            <X :size="16" aria-hidden="true" />
+          </button>
+        </header>
+        <div class="modal-corpo">
+          <slot />
+        </div>
+      </div>
     </div>
-  </div>
+  </Teleport>
 </template>

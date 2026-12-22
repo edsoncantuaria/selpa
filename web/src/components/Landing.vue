@@ -1,190 +1,263 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
+import { ArrowRight, BadgeCheck, ClipboardList, Receipt, RotateCcw, Search } from "lucide-vue-next";
 import { money } from "../api";
 import { localeTag, type Locale, type Messages } from "../i18n";
-import DesenhoProduto from "./DesenhoProduto.vue";
 import LangSwitch from "./LangSwitch.vue";
+import SelpaIcon from "./SelpaIcon.vue";
+import fotoCafe from "../assets/produtos/cafe.jpg";
+import fotoCaneca from "../assets/produtos/caneca.jpg";
+import fotoMel from "../assets/produtos/mel.jpg";
 import "../landing.css";
 
 const props = defineProps<{ t: Messages; locale: Locale }>();
 const emit = defineEmits<{ abrir: [view: "login" | "register"]; setLocale: [locale: Locale] }>();
 
-type Etiqueta = { name: string; sku: string; cents: number; stock: number };
-const demoShelf: Etiqueta[] = [
-  { name: "Café em grãos 500 g", sku: "CAF-500", cents: 4990, stock: 18 },
-  { name: "Caneca de cerâmica", sku: "CAN-01", cents: 3500, stock: 7 },
-  { name: "Caderno pautado A5", sku: "CAD-A5", cents: 2790, stock: 2 },
-  { name: "Vela de baunilha", sku: "VEL-BA", cents: 4200, stock: 0 },
+type Step = "searched" | "prepared" | "confirmed" | "repeated";
+
+interface DemoProduct { sku: string; cents: number; stock: number; photo: string }
+const photoCredits = ["A_bag_of_coffee_J1.jpg", "Antisky_ceramic_mug.jpg", "Dipper_stick_and_honey_in_a_jar.jpg"];
+const demoProducts: DemoProduct[] = [
+  { sku: "CAF-500", cents: 4990, stock: 18, photo: fotoCafe },
+  { sku: "CAN-01", cents: 3500, stock: 7, photo: fotoCaneca },
+  { sku: "MEL-300", cents: 3890, stock: 12, photo: fotoMel },
+  { sku: "CAD-A5", cents: 2790, stock: 2, photo: "" },
 ];
-const railTools = ["search_products", "get_product", "prepare_order", "confirm_order", "get_order"] as const;
-type Ferramenta = (typeof railTools)[number];
-type DemoMsg =
-  | "demoLogInicio" | "demoLogBusca" | "demoLogLido" | "demoLogPrep" | "demoLogConfirmar"
-  | "demoLogConfSemPrep" | "demoLogConfirmado" | "demoLogIdem" | "demoLogGet" | "demoLogGetAntes";
+const productNames: Record<Locale, string[]> = {
+  en: ["Coffee beans 500 g", "Ceramic mug", "Wild honey 300 g", "A5 ruled notebook"],
+  pt: ["Café em grãos 500 g", "Caneca de cerâmica", "Mel silvestre 300 g", "Caderno pautado A5"],
+  es: ["Café en granos 500 g", "Taza de cerámica", "Miel silvestre 300 g", "Cuaderno rayado A5"],
+};
+const LOG_KEYS: Record<Step, keyof Messages> = {
+  searched: "demoLogSearch",
+  prepared: "demoLogPrepare",
+  confirmed: "demoLogConfirm",
+  repeated: "demoLogRepeat",
+};
 
-const epoca = ref(0);
-const acesa = ref<string | null>(null);
-const deslizando = ref<string[]>([]);
-const leitura = ref<Etiqueta | null>(null);
-const pedido = ref<{ cliente: string; itens: { sku: string; nome: string; qtd: number; cents: number }[]; totalCents: number; token: string } | null>(null);
-const pedidoId = ref<string | null>(null);
-const pedindoConfirmacao = ref(false);
-const idempotente = ref(false);
-const logKey = ref<DemoMsg>("demoLogInicio");
-const log = computed(() => props.t[logKey.value]);
+const step = ref<Step>("searched");
+const token = "cfm_7f3a9c21";
+const orderCode = "#1042";
+const orderTotal = demoProducts[0].cents + demoProducts[1].cents;
 
-function rodar(ferramenta: Ferramenta): void {
-  epoca.value++;
-  idempotente.value = false;
-  if (ferramenta === "search_products") {
-    acesa.value = demoShelf[0].sku; leitura.value = null; deslizando.value = [];
-    logKey.value = "demoLogBusca";
-  } else if (ferramenta === "get_product") {
-    acesa.value = demoShelf[0].sku; leitura.value = demoShelf[0]; deslizando.value = [];
-    logKey.value = "demoLogLido";
-  } else if (ferramenta === "prepare_order") {
-    acesa.value = demoShelf[0].sku; leitura.value = null; pedidoId.value = null;
-    pedindoConfirmacao.value = true;
-    deslizando.value = [demoShelf[0].sku, demoShelf[1].sku];
-    pedido.value = {
-      cliente: "Marina Duarte",
-      itens: [
-        { sku: demoShelf[0].sku, nome: demoShelf[0].name, qtd: 1, cents: demoShelf[0].cents },
-        { sku: demoShelf[1].sku, nome: demoShelf[1].name, qtd: 1, cents: demoShelf[1].cents },
-      ],
-      totalCents: demoShelf[0].cents + demoShelf[1].cents,
-      token: "cfm-demo-4f8a",
-    };
-    logKey.value = "demoLogPrep";
-  } else if (ferramenta === "confirm_order") {
-    if (!pedido.value) { logKey.value = "demoLogConfSemPrep"; return; }
-    if (pedidoId.value) { idempotente.value = true; logKey.value = "demoLogIdem"; return; }
-    pedindoConfirmacao.value = true;
-    logKey.value = "demoLogConfirmar";
-  } else if (ferramenta === "get_order") {
-    logKey.value = pedidoId.value ? "demoLogGet" : "demoLogGetAntes";
+const log = computed(() => props.t[LOG_KEYS[step.value]]);
+const statusText = computed(() => {
+  if (step.value === "searched") return props.t.proofOrderPending;
+  if (step.value === "prepared") return props.t.demoStatusPrepared;
+  if (step.value === "confirmed") return props.t.demoStatusCreated;
+  return props.t.demoStatusRepeated;
+});
+const statusClass = computed(() => (step.value === "searched" ? "neutro" : step.value === "prepared" ? "aviso" : "ok"));
+const hasSlip = computed(() => step.value !== "searched");
+
+function productName(index: number): string {
+  return productNames[props.locale][index] ?? demoProducts[index]?.sku ?? "";
+}
+function price(cents: number): string {
+  return money(cents, "BRL", localeTag[props.locale]);
+}
+function stockClass(stock: number): string {
+  return stock <= 0 ? "erro" : stock <= 3 ? "aviso" : "ok";
+}
+function stockLabel(stock: number): string {
+  return stock <= 0 ? props.t.outStock : `${stock} ${props.t.inStock}`;
+}
+function run(action: "search" | "prepare" | "confirm" | "repeat"): void {
+  if (action === "search") { step.value = "searched"; return; }
+  if (action === "prepare") {
+    if (step.value === "confirmed" || step.value === "repeated") return;
+    step.value = "prepared";
+    return;
   }
-}
-function confirmar(): void {
-  pedidoId.value = "PD-1042";
-  pedindoConfirmacao.value = false;
-  logKey.value = "demoLogConfirmado";
-}
-function estoqueClasse(item: Etiqueta): string {
-  return item.stock <= 0 ? "erro" : item.stock <= 3 ? "aviso" : "ok";
-}
-function estoqueTexto(item: Etiqueta): string {
-  return item.stock <= 0 ? props.t.outStock : `${item.stock} ${props.t.inStock}`;
+  if (action === "confirm") {
+    if (step.value !== "prepared") return;
+    step.value = "confirmed";
+    return;
+  }
+  if (step.value === "confirmed" || step.value === "repeated") step.value = "repeated";
 }
 </script>
 
 <template>
   <div class="landing">
-    <header class="landing-top">
-      <div class="logo"><span class="logo-mark">S</span> Selpa <small>{{ t.tagline }}</small></div>
+    <header class="land-top">
+      <div class="land-brand">
+        <SelpaIcon :size="30" />
+        <div>
+          <strong>Selpa</strong>
+          <small>{{ t.tagline }}</small>
+        </div>
+      </div>
       <div class="spacer" />
       <LangSwitch :locale="locale" @change="emit('setLocale', $event)" />
-      <button class="btn btn-vazado" @click="emit('abrir', 'login')">{{ t.heroEnter }}</button>
+      <button type="button" class="btn btn-texto" @click="emit('abrir', 'login')">{{ t.heroEnter }}</button>
     </header>
 
-    <section class="hero">
-      <h1>{{ t.heroTitle }}</h1>
-      <div class="hero-rodape">
-        <p>{{ t.heroBody }}</p>
-        <div class="hero-acoes">
-          <button class="btn btn-primario" @click="emit('abrir', 'register')">{{ t.heroCta }}</button>
-        </div>
-      </div>
-    </section>
-
-    <section class="prateleira-wrap">
-      <div class="prateleira-rotulo">
-        {{ t.shelfLabel }} <span class="demo-chip">{{ t.demoTag }}</span>
-      </div>
-      <div class="prateleira">
-        <article
-          v-for="(item, i) in demoShelf"
-          :key="`${item.sku}-${epoca}`"
-          class="etiqueta-produto"
-          :class="{ acesa: acesa === item.sku, desliza: deslizando.includes(item.sku) }"
-          :style="{ '--atraso': `${i * 90}ms` }"
-        >
-          <div class="desenho-produto"><DesenhoProduto :sku="item.sku" /></div>
-          <h3>{{ item.name }}</h3>
-          <span class="estoque" :class="estoqueClasse(item)">{{ estoqueTexto(item) }}</span>
-          <div class="etiqueta-preco">
-            <span class="sku">{{ item.sku }}</span>
-            <strong class="preco num">{{ money(item.cents, "BRL", localeTag[locale]) }}</strong>
+    <main>
+      <section class="land-hero">
+        <p class="land-eyebrow">
+          <span class="land-square" aria-hidden="true"></span>
+          {{ t.heroEyebrow }}
+        </p>
+        <h1>{{ t.heroTitle }}</h1>
+        <div class="land-hero-base">
+          <p class="land-hero-body">{{ t.heroBody }}</p>
+          <div class="land-hero-cta">
+            <button type="button" class="btn btn-acao btn-grande" @click="emit('abrir', 'register')">
+              {{ t.heroCta }} <ArrowRight :size="16" aria-hidden="true" />
+            </button>
+            <span class="land-cta-note">{{ t.footerNote }}</span>
           </div>
-        </article>
-      </div>
-    </section>
+        </div>
+      </section>
 
-    <section class="trilho-demo">
-      <div class="trilho-intro">
-        <h2>{{ t.railTitle }}</h2>
-        <p>{{ t.railBody }}</p>
-        <div class="trilho-tags" role="group" :aria-label="t.railTitle">
-          <button
-            v-for="tool in railTools"
-            :key="tool"
-            type="button"
-            class="ferramenta-tag"
-            @click="rodar(tool)"
-          >
-            {{ tool }}
-          </button>
+      <section class="land-proof-wrap" aria-label="Selpa">
+        <div class="land-proof-head">
+          <span class="land-proof-label">{{ t.proofLabel }}</span>
+          <p>{{ t.proofIntro }}</p>
         </div>
-      </div>
-      <div class="demo-painel" role="region" :aria-label="t.railTitle" aria-live="polite">
-        <div class="demo-cabeca">
-          <span class="demo-chip">{{ t.demoTag }}</span>
-          <span class="demo-log">{{ log }}</span>
-        </div>
-        <div v-if="!leitura && !pedido" class="demo-vazio" aria-hidden="true">
-          <span class="etiqueta-vazia"><span class="furo" /><span class="linha" /><span class="linha curta" /></span>
-        </div>
-        <div v-if="leitura" class="demo-leitura">
-          <strong>{{ leitura.name }}</strong>
-          <span class="num">{{ money(leitura.cents, "BRL", localeTag[locale]) }}</span>
-        </div>
-        <div v-if="pedido" class="demo-pedido">
-          <div class="demo-linha"><span>{{ t.customer }}</span><strong>{{ pedido.cliente }}</strong></div>
-          <ul class="demo-itens">
-            <li v-for="it in pedido.itens" :key="it.sku">
-              <span>{{ it.qtd }}× {{ it.nome }}</span>
-              <strong class="num">{{ money(it.cents, "BRL", localeTag[locale]) }}</strong>
-            </li>
-          </ul>
-          <div class="demo-linha demo-total"><span>{{ t.total }}</span><strong class="num">{{ money(pedido.totalCents, "BRL", localeTag[locale]) }}</strong></div>
-          <code class="demo-token">{{ t.demoCodigo }}: {{ pedido.token }}</code>
-          <button v-if="pedindoConfirmacao && !pedidoId" class="btn btn-primario" @click="confirmar">
-            {{ t.demoConfirmarCta }}
-          </button>
-          <div v-if="pedidoId" class="demo-confirmado">
-            <span class="selo-assentado"><span aria-hidden="true">✓</span> {{ t.statusConfirmado }}</span>
-            <span class="num">{{ t.demoPedidoId }} {{ pedidoId }}</span>
+
+        <div class="sheet proof-sheet">
+          <div class="proof-toolbar">
+            <div class="proof-steps" role="group" aria-label="MCP">
+              <button type="button" class="tool-btn" @click="run('search')">
+                <Search :size="13" aria-hidden="true" />
+                <span>{{ t.demoBtnSearch }}</span>
+                <code>search_products</code>
+              </button>
+              <button type="button" class="tool-btn" :disabled="step === 'confirmed' || step === 'repeated'" @click="run('prepare')">
+                <ClipboardList :size="13" aria-hidden="true" />
+                <span>{{ t.demoBtnPrepare }}</span>
+                <code>prepare_order</code>
+              </button>
+              <button type="button" class="tool-btn" :disabled="step !== 'prepared'" @click="run('confirm')">
+                <BadgeCheck :size="13" aria-hidden="true" />
+                <span>{{ t.demoBtnConfirm }}</span>
+                <code>confirm_order</code>
+              </button>
+              <button type="button" class="tool-btn" :disabled="step !== 'confirmed' && step !== 'repeated'" @click="run('repeat')">
+                <RotateCcw :size="13" aria-hidden="true" />
+                <span>{{ t.demoBtnRepeat }}</span>
+                <code>confirm_order</code>
+              </button>
+            </div>
+            <p class="proof-log" aria-live="polite">{{ log }}</p>
           </div>
-          <p v-if="idempotente" class="demo-nota">{{ t.demoLogIdem }}</p>
+
+          <div class="proof-body">
+            <div class="proof-catalog">
+              <div class="proof-col-head">
+                <span>{{ t.catalogTitle }} · Loja da Lia</span>
+                <span>{{ t.stock }}</span>
+              </div>
+              <ul class="proof-list">
+                <li v-for="(product, index) in demoProducts" :key="product.sku" class="proof-row">
+                  <img v-if="product.photo" :src="product.photo" :alt="productName(index)" width="42" height="42" />
+                  <span v-else class="proof-thumb" aria-hidden="true">{{ productName(index).slice(0, 2).toUpperCase() }}</span>
+                  <div class="proof-prod">
+                    <strong>{{ productName(index) }}</strong>
+                    <code>{{ product.sku }}</code>
+                  </div>
+                  <div class="proof-prod-val">
+                    <strong class="num">{{ price(product.cents) }}</strong>
+                    <span class="estoque" :class="stockClass(product.stock)">{{ stockLabel(product.stock) }}</span>
+                  </div>
+                </li>
+              </ul>
+            </div>
+
+            <aside class="proof-slip" aria-label="MCP">
+              <div class="proof-slip-head">
+                <span class="proof-kicker">{{ t.demoOrderLabel }} {{ orderCode }} · {{ t.proofClient }} Marina Duarte</span>
+                <span class="selo" :class="statusClass">{{ statusText }}</span>
+              </div>
+              <Transition name="panel" mode="out-in">
+                <div :key="step" class="proof-slip-body">
+                  <div v-if="!hasSlip" class="slip-empty">
+                    <Receipt :size="22" aria-hidden="true" />
+                    <p>{{ t.proofOrderPending }}</p>
+                    <span>{{ t.demoHint }}</span>
+                  </div>
+                  <template v-else>
+                    <div class="slip-line">
+                      <span>1× {{ productName(0) }}</span>
+                      <strong class="num">{{ price(demoProducts[0].cents) }}</strong>
+                    </div>
+                    <div class="slip-line">
+                      <span>1× {{ productName(1) }}</span>
+                      <strong class="num">{{ price(demoProducts[1].cents) }}</strong>
+                    </div>
+                    <div class="slip-line slip-total">
+                      <span>{{ t.total }}</span>
+                      <strong class="num">{{ price(orderTotal) }}</strong>
+                    </div>
+                    <div class="slip-token">
+                      <span>{{ t.demoCodeLabel }}</span>
+                      <code>{{ token }}</code>
+                    </div>
+                    <div v-if="step === 'prepared'" class="slip-status-line">
+                      <span class="selo aviso">{{ t.demoStatusPrepared }}</span>
+                    </div>
+                    <div v-if="step === 'confirmed' || step === 'repeated'" class="slip-status-line">
+                      <span class="selo ok">
+                        <BadgeCheck :size="13" aria-hidden="true" />
+                        {{ step === "confirmed" ? t.proofOrderCreated : t.proofAlreadyCreated }}
+                      </span>
+                      <strong class="num">{{ t.demoOrderLabel }} {{ orderCode }}</strong>
+                    </div>
+                  </template>
+                </div>
+              </Transition>
+            </aside>
+          </div>
         </div>
-      </div>
-    </section>
+      </section>
 
-    <section class="como">
-      <h2>{{ t.howTitle }}</h2>
-      <div class="como-grade">
-        <div class="como-item"><span class="passo">1</span><h3>{{ t.how1t }}</h3><p>{{ t.how1 }}</p></div>
-        <div class="como-item"><span class="passo">2</span><h3>{{ t.how2t }}</h3><p>{{ t.how2 }}</p></div>
-        <div class="como-item"><span class="passo">3</span><h3>{{ t.how3t }}</h3><p>{{ t.how3 }}</p></div>
-      </div>
-    </section>
+      <section class="land-how">
+        <h2>{{ t.howTitle }}</h2>
+        <ul class="land-how-list">
+          <li>
+            <span class="how-marker" aria-hidden="true"></span>
+            <div>
+              <h3>{{ t.how1t }}</h3>
+              <p>{{ t.how1 }}</p>
+            </div>
+          </li>
+          <li>
+            <span class="how-marker" aria-hidden="true"></span>
+            <div>
+              <h3>{{ t.how2t }}</h3>
+              <p>{{ t.how2 }}</p>
+            </div>
+          </li>
+          <li>
+            <span class="how-marker" aria-hidden="true"></span>
+            <div>
+              <h3>{{ t.how3t }}</h3>
+              <p>{{ t.how3 }}</p>
+            </div>
+          </li>
+        </ul>
+      </section>
 
-    <section class="preco-faixa">
-      <div class="preco-faixa-dentro">
-        <h2>{{ t.pricingTitle }}</h2>
-        <p>{{ t.pricingBody }}</p>
-        <button class="btn btn-vazado" @click="emit('abrir', 'register')">{{ t.heroCta }}</button>
+      <section class="land-closing">
+        <h2>{{ t.closingTitle }}</h2>
+        <p>{{ t.closingBody }}</p>
+        <button type="button" class="btn btn-vazado btn-grande" @click="emit('abrir', 'register')">
+          {{ t.closingCta }} <ArrowRight :size="16" aria-hidden="true" />
+        </button>
+      </section>
+    </main>
+
+    <footer class="land-foot">
+      <div class="land-foot-brand">
+        <SelpaIcon :size="22" />
+        <span>{{ t.footerNote }}</span>
       </div>
-    </section>
+      <p class="land-credit">
+        {{ t.demoPhotoCredit }}
+        <a v-for="(credit, index) in photoCredits" :key="credit" :href="`https://commons.wikimedia.org/wiki/File:${credit}`" target="_blank" rel="noreferrer">[{{ index + 1 }}]</a>
+      </p>
+    </footer>
   </div>
 </template>
